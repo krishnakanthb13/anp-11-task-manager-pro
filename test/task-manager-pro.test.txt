@@ -1,28 +1,29 @@
 Test Report — task-manager-pro (anp-11-task-manager-pro)
 Date: 2026-12-28
-Command: $env:NODE_OPTIONS="--experimental-vm-modules"; npx jest "anp-11-task-manager-pro/test" --verbose --no-colors
-Duration: 4.386 s
+Command: node --experimental-vm-modules node_modules/jest/bin/jest.js "anp-11-task-manager-pro/test" --runInBand --verbose --no-colors
+Duration: 5.262 s
 
 Metric               | Result
 ---------------------|--------
 Total test suites    | 10 PASS
-Total tests          | 88
-Passed               | 88 PASS
+Total tests          | 115
+Passed               | 115 PASS
 Failed               | 0
 Skipped              | 0
 Confidence Score     | 10/10
 Regression Coverage  | Yes
+ESLint               | 0 errors
 
 Suite Breakdown
-- dateUtils.test.js              : 12 PASS
-- taskUtils.test.js              : 12 PASS
+- amplenoteApi.test.js           : 18 PASS
+- dateUtils.test.js              : 16 PASS
+- exportUtils.test.js            : 9 PASS
+- features.test.js               : 18 PASS
 - progressBar.test.js            : 4 PASS
-- exportUtils.test.js            : 7 PASS
-- amplenoteApi.test.js           : 13 PASS
-- features.test.js               : 11 PASS
+- renderTaskViewerEmbed.test.js  : 17 PASS
 - task-manager-pro.test.js       : 3 PASS
+- taskUtils.test.js              : 16 PASS
 - viewerConfig.test.js           : 3 PASS
-- viewerUtils.test.js            : 9 PASS
-- renderTaskViewerEmbed.test.js  : 14 PASS
+- viewerUtils.test.js            : 11 PASS
 
 Raw log: anp-11-task-manager-pro/test/task-manager-pro.test.log
