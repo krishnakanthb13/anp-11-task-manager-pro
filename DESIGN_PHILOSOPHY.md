@@ -22,5 +22,10 @@ Refactors prioritized real user failure modes over cosmetic cleverness:
 - **Safe exports:** Neutralize spreadsheet formula prefixes in CSV cells, escape Markdown table delimiters, and emit plain text instead of inline HTML in exported fields.
 
 ### 4. Consistency Without Over-Engineering
-- Shared helpers (`categorizeTasks`, `buildExportTaskRecord`, `getTaskProgressBar`, `downloadResults`) eliminated copy-pasted logic across the 7 handlers while preserving each command's user-facing behavior.
+- Shared helpers (`categorizeTasks`, `buildExportTaskRecord`, `getTaskProgressBar`, `downloadResults`) eliminated copy-pasted logic across the 7 batch/export handlers while preserving each command's user-facing behavior.
 - Automated formatting (`Prettier`), linting (`ESLint`), security audits (`SECURITY.md`), and Jest regression tests (`test/`) keep future changes safe and fast to verify.
+
+### 5. Complementary Portfolio Design & Hybrid Freshness
+- **Clear plugin boundaries:** Rather than duplicating `anp-15-kanban`'s drag-and-drop columns and multi-note mutex writes, the Interactive Task Explorer focuses on **vault-wide task overview, progress, triage, and rich read-first inspection** — borrowing only high-value, low-bloat elements (themes, tag tree, density, Eisenhower badges, rich images/links, per-card `ℹ` details, and `<mark>` cleanup).
+- **Fast startup, fresh data:** Caching only the lightweight tag tree in `localStorage` gives instant opens without stale task snapshots; notes and tasks are always queried live for the active session.
+- **Zero-trust DOM rendering:** Because Amplenote task content mixes Markdown with raw HTML (`<mark>`, metadata comments, external links, images), every element is built via DOM APIs (`createElement` + `textContent`) with explicit `http:`/`https:` URL and CSS color allowlists — zero `innerHTML`, zero CDN.
