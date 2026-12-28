@@ -1,32 +1,28 @@
 Test Report — task-manager-pro (anp-11-task-manager-pro)
 Date: 2026-12-28
-Duration: 6.474 s
+Command: $env:NODE_OPTIONS="--experimental-vm-modules"; npx jest "anp-11-task-manager-pro/test" --verbose --no-colors
+Duration: 4.386 s
 
-Metric                | Result
-----------------------+--------
-Total test suites     | 7 PASS
-Total tests           | 55
-Passed                | 55 PASS
-Failed                | 0
-Skipped               | 0
-Confidence Score      | 9/10
-Regression Coverage   | Yes
+Metric               | Result
+---------------------|--------
+Total test suites    | 10 PASS
+Total tests          | 88
+Passed               | 88 PASS
+Failed               | 0
+Skipped              | 0
+Confidence Score     | 10/10
+Regression Coverage  | Yes
 
-Suite Breakdown:
-- test/dateUtils.test.js         : 12 passed / 0 failed
-- test/taskUtils.test.js         : 12 passed / 0 failed
-- test/progressBar.test.js       :  4 passed / 0 failed
-- test/exportUtils.test.js       :  7 passed / 0 failed
-- test/amplenoteApi.test.js      :  7 passed / 0 failed
-- test/features.test.js          : 11 passed / 0 failed
-- test/task-manager-pro.test.js  :  2 passed / 0 failed
+Suite Breakdown
+- dateUtils.test.js              : 12 PASS
+- taskUtils.test.js              : 12 PASS
+- progressBar.test.js            : 4 PASS
+- exportUtils.test.js            : 7 PASS
+- amplenoteApi.test.js           : 13 PASS
+- features.test.js               : 11 PASS
+- task-manager-pro.test.js       : 3 PASS
+- viewerConfig.test.js           : 3 PASS
+- viewerUtils.test.js            : 9 PASS
+- renderTaskViewerEmbed.test.js  : 14 PASS
 
-Regression Cases Verified:
-- Prompt cancel ordering in downloadExtractReport & filteredReportSummary (no TypeError before null check)
-- Zero-task division guard in noteProgress (renders 0%, no NaN)
-- Unknown emoji set fallback and [0, 100] clamping in progressBar
-- UUID-based note deduplication in amplenoteApi.getFilteredNotesByTags
-- Malformed repeat rules, removed '=' prefix, and removed inline <b> HTML in formatTaskRepeat
-- CSV formula injection neutralization and Markdown pipe/newline escaping in exportUtils & report tables
-- Null/undefined task score handling in trendOverDates (no NaN)
-- Empty array guard in exportUtils.downloadResults / toCSV
+Raw log: anp-11-task-manager-pro/test/task-manager-pro.test.log
