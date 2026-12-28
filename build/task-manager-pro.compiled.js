@@ -5,6 +5,11 @@ var AMPLENOTE_NOTE_BASE_URL = "https://www.amplenote.com/notes/";
 var PROGRESS_SECTION_HEADING = "Progress";
 var DEFAULT_EXPORT_FILENAME = "Task Manager Pro - Export";
 var CANCELLED_MESSAGE = "Operation has been cancelled. Tata! Bye Bye! Cya!";
+var MAX_REPORT_CONTENT_LENGTH = 1e5;
+var REPORT_TRUNCATION_NOTICE = `
+
+> **Report truncated:** Generated content exceeded Amplenote's 100,000-character note content limit. Narrow the filters or run the report on a smaller scope for complete results.
+`;
 var MONTH_NAMES = [
   "Jan",
   "Feb",
@@ -32,42 +37,31 @@ var HORIZONTAL_LINE = `
 
 `;
 var ACTIVE_TASKS_README = `
-# Readme! - <mark>Task Manager - Active Tasks!</mark> <!-- {"collapsed":true} -->
-- Below are list of Notes with respective Details, having at least one Pending or Un-completed Task in the Note.
-- By clicking on the Note Link, the Pop-down window opens up displaying the Note content.
-	- (You can add the \`Task Manager: Note\` into those pages too to get a detailed \`Categorized Task: List View!\`)
-- You can add your Comments to this page for your reference!
-- <mark>Tip:</mark> You can generate, \`Task Manager Pro: R-Active!\` once in a week/month and organize your Task respectively.
-- <mark>Legends:</mark> \`\u2757 (Pending Tasks), \u2714\uFE0F (Completed Tasks), \u2716\uFE0F (Dismissed Tasks), \u{1F522} (Total Task Score), \u2712\uFE0F (Add your Comments).\`
+# Readme! - <mark>Task Manager \u2014 Active Tasks</mark> <!-- {"collapsed":true} -->
+- Notes with **at least one pending (uncompleted) task**. Click any note link to preview/open it (run \`Note!\` inside a note for a detailed categorized progress view).
+- **Legend:** \`\u2757 Pending\` \xB7 \`\u2714\uFE0F Completed\` \xB7 \`\u2716\uFE0F Dismissed\` \xB7 \`\u{1F522} Total Score\` (sum across all tasks in the note) \xB7 \`\u2712\uFE0F Add your comments\`
+- **Tip:** Run \`Report Active Tasks!\` weekly/monthly for snapshots, or use \`Viewer! (Full Screen)\` for live browsing.
 ${HORIZONTAL_LINE}
 `;
 var FINISHED_TASKS_README = `
-# Readme! - <mark>Task Manager - Finished Tasks!</mark> <!-- {"collapsed":true} -->
-- Below are list of Notes with respective Details, having no Pending or Un-completed Task, but has at least one Completed or Dismissed Task in the Note.
-- By clicking on the Note Link, the Pop-down window opens up displaying the Note content.
-	- (You can add the \`Task Manager: Note\` into those pages too to get a detailed \`Categorized Task: List View!\`)
-- You can add your Comments to this page for your reference!
-- <mark>Tip:</mark> You can generate, \`Task Manager Pro: R-Finished!\` once in a week/month and organize your Task respectively.
-- <mark>Legends:</mark> \`\u2757 (Pending Tasks), \u2714\uFE0F (Completed Tasks), \u2716\uFE0F (Dismissed Tasks), \u{1F522} (Total Task Score), \u2712\uFE0F (Add your Comments).\`
+# Readme! - <mark>Task Manager \u2014 Finished Tasks</mark> <!-- {"collapsed":true} -->
+- Notes with **zero pending tasks** and **at least one completed or dismissed task**. Click any note link to preview/open it (run \`Note!\` inside a note for a detailed categorized progress view).
+- **Legend:** \`\u2757 Pending\` \xB7 \`\u2714\uFE0F Completed\` \xB7 \`\u2716\uFE0F Dismissed\` \xB7 \`\u{1F522} Total Score\` (sum across all tasks in the note) \xB7 \`\u2712\uFE0F Add your comments\`
+- **Tip:** Run \`Report Finished Tasks!\` weekly/monthly to review completed work, or use \`Viewer! (Full Screen)\` for live browsing.
 ${HORIZONTAL_LINE}
 `;
 var TREND_OVER_DATES_README = `
-# Readme! - <mark>Task Manager - Tasks Trend!</mark> <!-- {"collapsed":true} -->
-- Below are list of Task Metrics based on Date, having at least one Completed or Dismissed Task in the Note. Sorted and Pivoted by Date + Status.
-- You can add your Comments to this page for your reference!
-- <mark>Tip:</mark> You can generate, \`Task Manager Pro: Trend!\` once in a week/month and organize your Task respectively.
-- <mark>Visualization:</mark> Using my [Graph Utility Plugin](https://www.amplenote.com/plugins/sDBcbBrdEhAuerZ5HzLyaTn5) - **Viewer!** Option, You can Visualize the Trend over the period of time, for task count and task score gained on a particular day.
+# Readme! - <mark>Task Manager \u2014 Tasks Trend</mark> <!-- {"collapsed":true} -->
+- Daily task metrics for notes with at least one completed or dismissed task, sorted and pivoted by **date + status**. Add your own comments here for reference.
+- **Tip:** Run \`Trend Over Dates!\` weekly/monthly to track progress over time, or use \`Viewer! (Full Screen)\` for live task inspection.
+- **Visualization:** Use my [Graph Utility Plugin](https://www.amplenote.com/plugins/sDBcbBrdEhAuerZ5HzLyaTn5) (**Viewer!** option) to chart daily task counts and scores over time.
 ${HORIZONTAL_LINE}
 `;
 var EISENHOWER_MATRIX_README = `
-# Readme! - <mark>Task Manager - Eisenhower Matrix!</mark> <!-- {"collapsed":true} -->
-- Below are list of Notes with respective Details, having at least one Pending or Un-completed Task in the Note, w/ tasks Important OR Urgent Options are selected.
-- By clicking on the Note Link, the Pop-down window opens up displaying the Note content.
-	- (You can add the \`Task Manager: Note\` into those pages too to get a detailed \`Categorized Task: List View!\`)
-- You can add your Comments to this page for your reference!
-- <mark>Tip:</mark> You can generate, \`Task Manager Pro: E.M.!\` once in a week/month and organize your Task respectively.
-- <mark>Legends:</mark> \`\u{1F525} (Important and urgent), \u26A1 (Important but not urgent), \u26BE (Not important but urgent), \u{1F5D1}\uFE0F (Not important and not urgent), \u{1F522} (Total Task Score), \u2712\uFE0F (Add your Comments).\`
-	- Learn more on [Eisenhower Method](https://public.amplenote.com/Eu8Azcoih6NaU2r4pebHHaP3).
+# Readme! - <mark>Task Manager \u2014 Eisenhower Matrix</mark> <!-- {"collapsed":true} -->
+- Pending tasks across your notes grouped into all four Eisenhower quadrants. Click any note link to preview/open it (run \`Note!\` inside a note for a detailed categorized progress view).
+- **Legend:** \`\u{1F525} Important & Urgent\` \xB7 \`\u26A1 Important, Not Urgent\` \xB7 \`\u26BE Not Important, Urgent\` \xB7 \`\u{1F5D1}\uFE0F Not Important & Not Urgent\` \xB7 \`\u{1F522} Total Score\` (pending tasks) \xB7 \`\u2712\uFE0F Add your comments\`
+- **Tip:** Run \`Eisenhower Matrix!\` weekly/monthly to prioritize, or use \`Viewer! (Full Screen)\` for live filtering. Learn more about the [Eisenhower Method](https://public.amplenote.com/Eu8Azcoih6NaU2r4pebHHaP3).
 ${HORIZONTAL_LINE}
 `;
 
@@ -100,15 +94,53 @@ var DEFAULT_VIEWER_PREFS = {
 };
 
 // anp-11-task-manager-pro/lib/utils/dateUtils.js
+var FULL_MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December"
+];
+function startOfDay(date) {
+  const resolved = date instanceof Date ? date : new Date(date);
+  const result = new Date(resolved.getTime());
+  result.setHours(0, 0, 0, 0);
+  return result;
+}
+function endOfDay(date) {
+  const resolved = date instanceof Date ? date : new Date(date);
+  const result = new Date(resolved.getTime());
+  result.setHours(23, 59, 59, 999);
+  return result;
+}
 function formatUnixTimestamp(unixTimestamp) {
-  const date = new Date(unixTimestamp * 1e3);
-  return date.toISOString().slice(0, 19).replace("T", " ");
+  const numeric = Number(unixTimestamp);
+  if (!Number.isFinite(numeric)) return "Not Set!";
+  const date = new Date(numeric * 1e3);
+  if (Number.isNaN(date.getTime())) return "Not Set!";
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  const seconds = String(date.getSeconds()).padStart(2, "0");
+  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
 }
 function formatTimestamp(timestamp) {
   if (!timestamp) {
     return "Not Set!";
   }
   const date = new Date(timestamp * 1e3);
+  if (Number.isNaN(date.getTime())) {
+    return "Not Set!";
+  }
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
@@ -125,17 +157,41 @@ function formatDate(date) {
 }
 function parseCustomDate(dateStr) {
   if (!dateStr || typeof dateStr !== "string") return null;
-  const parts = dateStr.split("-");
-  if (parts.length !== 3) return null;
-  const [day, monthStr, year] = parts;
-  const month = MONTH_NAMES.indexOf(monthStr);
+  const parts = dateStr.split("-").map((part) => part.trim());
+  if (parts.length !== 3 || parts.some((part) => !part)) return null;
+  const [dayStr, monthStr, yearStr] = parts;
+  if (!/^\d{1,2}$/.test(dayStr) || !/^\d{4}$/.test(yearStr)) return null;
+  const day = Number(dayStr);
+  const year = Number(yearStr);
+  if (!Number.isInteger(day) || !Number.isInteger(year) || year < 1 || year > 9999) return null;
+  const monthKey = monthStr.toLowerCase();
+  let month = MONTH_NAMES.findIndex((name) => name.toLowerCase() === monthKey);
+  if (month === -1) {
+    month = FULL_MONTH_NAMES.findIndex((name) => name.toLowerCase() === monthKey);
+  }
   if (month === -1) return null;
-  const parsed = new Date(Number(year), month, Number(day));
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
+  const parsed = new Date(2e3, month, day, 0, 0, 0, 0);
+  parsed.setFullYear(year);
+  if (parsed.getFullYear() !== year || parsed.getMonth() !== month || parsed.getDate() !== day || parsed.getHours() !== 0 || parsed.getMinutes() !== 0 || parsed.getSeconds() !== 0) {
+    return null;
+  }
+  return parsed;
+}
+function startOfWeek(date) {
+  const resolved = startOfDay(date);
+  resolved.setDate(resolved.getDate() - resolved.getDay());
+  return resolved;
+}
+function endOfWeek(date) {
+  const start = startOfWeek(date);
+  const end = new Date(start.getTime());
+  end.setDate(end.getDate() + 6);
+  return endOfDay(end);
 }
 function isWithinTimeSpan(taskDate, timeSpan, fromDate, tillDate, precomputed = {}) {
   if (!taskDate) return false;
   const taskTime = new Date(taskDate * 1e3);
+  if (Number.isNaN(taskTime.getTime())) return false;
   const now = precomputed.now ?? /* @__PURE__ */ new Date();
   const fromParsedDate = precomputed.fromParsedDate !== void 0 ? precomputed.fromParsedDate : timeSpan === "custom" ? parseCustomDate(fromDate) : null;
   const tillParsedDate = precomputed.tillParsedDate !== void 0 ? precomputed.tillParsedDate : timeSpan === "custom" ? parseCustomDate(tillDate) : null;
@@ -148,29 +204,32 @@ function isWithinTimeSpan(taskDate, timeSpan, fromDate, tillDate, precomputed = 
       return taskTime.toDateString() === yesterday.toDateString();
     }
     case "thisweek": {
-      const startOfWeek = new Date(now);
-      startOfWeek.setDate(now.getDate() - now.getDay());
-      return taskTime >= startOfWeek && taskTime <= now;
+      const start = startOfWeek(now);
+      const end = endOfWeek(now);
+      return taskTime >= start && taskTime <= end;
     }
     case "lastweek": {
-      const lastWeekStart = new Date(now);
-      lastWeekStart.setDate(now.getDate() - now.getDay() - 7);
-      const lastWeekEnd = new Date(lastWeekStart);
-      lastWeekEnd.setDate(lastWeekStart.getDate() + 6);
+      const lastWeekStart = startOfWeek(now);
+      lastWeekStart.setDate(lastWeekStart.getDate() - 7);
+      const lastWeekEnd = new Date(lastWeekStart.getTime());
+      lastWeekEnd.setDate(lastWeekEnd.getDate() + 6);
+      lastWeekEnd.setHours(23, 59, 59, 999);
       return taskTime >= lastWeekStart && taskTime <= lastWeekEnd;
     }
     case "thismonth": {
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-      return taskTime >= startOfMonth && taskTime <= now;
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+      const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+      return taskTime >= startOfMonth && taskTime <= endOfMonth;
     }
     case "lastmonth": {
-      const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
+      const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0, 0);
+      const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
       return taskTime >= lastMonthStart && taskTime <= lastMonthEnd;
     }
     case "custom":
       if (!fromParsedDate || !tillParsedDate) return false;
-      return taskTime >= fromParsedDate && taskTime <= tillParsedDate;
+      if (fromParsedDate.getTime() > tillParsedDate.getTime()) return false;
+      return taskTime >= startOfDay(fromParsedDate) && taskTime <= endOfDay(tillParsedDate);
     case "all":
       return true;
     default:
@@ -180,15 +239,28 @@ function isWithinTimeSpan(taskDate, timeSpan, fromDate, tillDate, precomputed = 
 function formatTrendDate(unixTimestamp) {
   return new Date(unixTimestamp * 1e3).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).replace(/\./g, "");
 }
+function getLocalDateKey(unixTimestamp) {
+  if (unixTimestamp === null || unixTimestamp === void 0 || unixTimestamp === "") return "";
+  const numeric = Number(unixTimestamp);
+  if (!Number.isFinite(numeric)) return "";
+  const date = new Date(numeric * 1e3);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
 function getReportTimestamp(date = /* @__PURE__ */ new Date()) {
-  const YYMMDD = date.toISOString().slice(2, 10).replace(/-/g, "");
-  const HHMMSS = date.toTimeString().slice(0, 8).replace(/:/g, "");
+  const YYMMDD = `${String(date.getFullYear()).slice(-2)}${String(date.getMonth() + 1).padStart(2, "0")}${String(date.getDate()).padStart(2, "0")}`;
+  const HHMMSS = `${String(date.getHours()).padStart(2, "0")}${String(date.getMinutes()).padStart(2, "0")}${String(date.getSeconds()).padStart(2, "0")}`;
   return { YYMMDD, HHMMSS };
 }
 
 // anp-11-task-manager-pro/lib/utils/taskUtils.js
 function sortByTimestamp(a, b, key) {
   return (a[key] || 0) - (b[key] || 0);
+}
+function getTaskStatus(task) {
+  if (task?.completedAt) return "completed";
+  if (task?.dismissedAt) return "dismissed";
+  return "pending";
 }
 function getTaskDate(task, status) {
   switch (status) {
@@ -207,7 +279,7 @@ function getTaskDate(task, status) {
   }
 }
 function sortTasksByStatus(tasks, taskStatus) {
-  return tasks.sort((a, b) => {
+  return [...tasks || []].sort((a, b) => {
     const taskDateA = getTaskDate(a, taskStatus);
     const taskDateB = getTaskDate(b, taskStatus);
     if (taskDateA && taskDateB) {
@@ -224,14 +296,18 @@ function formatTaskRepeat(repeatInfo) {
   if (!repeatInfo || typeof repeatInfo !== "string") {
     return "Not Available";
   }
-  const lines = repeatInfo.split("\n").map((line) => line.trim());
-  const dtstartLine = lines[0];
-  const rruleLine = lines[1];
-  if (!dtstartLine?.startsWith("DTSTART:") || !rruleLine?.startsWith("RRULE:FREQ=")) {
+  const lines = repeatInfo.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const dtstartLine = lines.find((line) => /^DTSTART(?:;[^:]*)?:/i.test(line));
+  const rruleLine = lines.find((line) => /^RRULE:/i.test(line));
+  if (!dtstartLine || !rruleLine) {
     return "Not Available";
   }
-  const dtstart = dtstartLine.substring(8);
-  if (dtstart.length < 14) {
+  const dtstartMatch = /^DTSTART(?:;[^:]*)?:(\d{8}T?\d{6})Z?/i.exec(dtstartLine);
+  if (!dtstartMatch) {
+    return "Not Available";
+  }
+  const dtstart = dtstartMatch[1].replace("T", "");
+  if (dtstart.length !== 14) {
     return "Not Available";
   }
   const year = dtstart.substring(0, 4);
@@ -242,32 +318,46 @@ function formatTaskRepeat(repeatInfo) {
   const seconds = dtstart.substring(12, 14);
   const formattedDate = `${month}/${day}/${year}`;
   const formattedTime = `${hours}:${minutes}:${seconds}`;
-  const rrule = rruleLine.substring(11);
-  const repeatFrequency = rrule.toUpperCase();
-  return `${repeatFrequency.charAt(0).toUpperCase() + repeatFrequency.slice(1).toLowerCase()} Starts At: ${formattedDate} at ${formattedTime}`;
+  const rrule = rruleLine.slice(rruleLine.indexOf(":") + 1);
+  const freqMatch = /(?:^|;)FREQ=([^;]+)/i.exec(rrule);
+  if (!freqMatch) {
+    return "Not Available";
+  }
+  const frequency = freqMatch[1];
+  const bydayMatch = /(?:^|;)BYDAY=([^;]+)/i.exec(rrule);
+  const intervalMatch = /(?:^|;)INTERVAL=([^;]+)/i.exec(rrule);
+  const extras = [];
+  if (bydayMatch) extras.push(`on ${bydayMatch[1].toUpperCase()}`);
+  if (intervalMatch && Number(intervalMatch[1]) > 1) extras.push(`every ${intervalMatch[1]}`);
+  const frequencyLabel = frequency.charAt(0).toUpperCase() + frequency.slice(1).toLowerCase();
+  const extrasText = extras.length ? ` (${extras.join("; ")})` : "";
+  return `${frequencyLabel}${extrasText} Starts At: ${formattedDate} at ${formattedTime}`;
 }
 function cleanTaskContentForFootnote(content) {
-  return (content ?? "").replace(/\n/g, "").replace(/\[\^?\d*\]:?\s?\[.*?\]\(\)/g, "").replace(/\s+/g, " ");
+  return (content ?? "").replace(/\r?\n/g, " ").replace(/\[\^?\d*\]:?\s?\[.*?\]\(\)/g, "").replace(/\s+/g, " ").trim();
 }
 function sanitizeTaskContent(content) {
-  return (content ? content : "No Task Content").replace(/\n/g, " ").replace(/\*\*|~~/g, "").replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, "");
+  return (content ? content : "No Task Content").replace(/\r?\n/g, " ").replace(/\*\*|~~/g, "").replace(/<!--.*?-->/g, "").replace(/<\/?[a-zA-Z][^>]*>/g, "");
 }
 function sanitizeNoteName(name) {
-  return (name ? name : "Untitled Note").replace(/[^a-zA-Z0-9 ]/g, "");
+  const cleaned = String(name ?? "").replace(/[^\p{L}\p{N} _.-]/gu, " ").replace(/\s+/g, " ").trim();
+  return cleaned || "Untitled Note";
 }
 function formatPendingTask(task) {
   const importantText = task.important ? "Important" : "";
   const urgentText = task.urgent ? "Urgent" : "";
-  const startAtText = task.startAt ? formatUnixTimestamp(task.startAt) : "Not Asigned";
+  const startAtText = task.startAt ? formatUnixTimestamp(task.startAt) : "Not Assigned";
   const additionalInfo = [startAtText, importantText, urgentText].filter(Boolean).join(", ");
   return `Task: ${cleanTaskContentForFootnote(task.content)}, Start At: ` + (additionalInfo ? `${additionalInfo}` : "");
 }
 function buildExportTaskRecord(task, noteHandle, sanitize = true) {
+  const rawTags = noteHandle?.tags;
+  const tagsText = Array.isArray(rawTags) ? rawTags.filter((tag) => typeof tag === "string").join(", ") : rawTags ? String(rawTags) : "";
   return {
     content: sanitize ? sanitizeTaskContent(task.content) : task.content,
-    notename: sanitize ? sanitizeNoteName(noteHandle.name) : noteHandle.name,
-    noteurl: `${AMPLENOTE_NOTE_BASE_URL}${noteHandle.uuid}`,
-    tags: `${noteHandle.tags}`,
+    notename: sanitize ? sanitizeNoteName(noteHandle?.name) : noteHandle?.name ?? "",
+    noteurl: `${AMPLENOTE_NOTE_BASE_URL}${noteHandle?.uuid ?? ""}`,
+    tags: tagsText,
     startAtz: `${formatTimestamp(task.startAt)}`,
     hideUntilz: `${formatTimestamp(task.hideUntil)}`,
     endAtz: `${formatTimestamp(task.endAt)}`,
@@ -288,20 +378,33 @@ function buildExportTaskRecord(task, noteHandle, sanitize = true) {
   };
 }
 function categorizeTasks(taskAll) {
-  const completed = taskAll.filter((task) => task.completedAt);
-  const dismissed = taskAll.filter((task) => task.dismissedAt);
-  const pending = taskAll.filter((task) => !task.completedAt && !task.dismissedAt);
+  const completed = [];
+  const dismissed = [];
+  const pending = [];
+  for (const task of Array.isArray(taskAll) ? taskAll : []) {
+    const status = getTaskStatus(task);
+    if (status === "completed") completed.push(task);
+    else if (status === "dismissed") dismissed.push(task);
+    else pending.push(task);
+  }
   return { completed, dismissed, pending };
 }
+function calculateCompletionPercent(taskAll) {
+  const list = Array.isArray(taskAll) ? taskAll : [];
+  if (list.length === 0) return 0;
+  const finished = list.filter((task) => getTaskStatus(task) !== "pending").length;
+  return Math.min(100, Math.max(0, Math.round(finished / list.length * 100)));
+}
 function calculateTotalScore(taskAll) {
-  return parseFloat(taskAll.reduce((sum, task) => sum + (task.score || 0), 0).toFixed(2));
+  const list = Array.isArray(taskAll) ? taskAll : [];
+  return parseFloat(list.reduce((sum, task) => sum + (Number(task?.score) || 0), 0).toFixed(2));
 }
 function classifyEisenhowerQuadrants(taskAll) {
   const importantAndUrgent = [];
   const importantNotUrgent = [];
   const notImportantButUrgent = [];
   const notImportantNotUrgent = [];
-  for (const task of taskAll) {
+  for (const task of Array.isArray(taskAll) ? taskAll : []) {
     if (task.important && task.urgent) {
       importantAndUrgent.push(task);
     } else if (task.important && !task.urgent) {
@@ -320,7 +423,7 @@ function classifyEisenhowerQuadrants(taskAll) {
   };
 }
 function sortNotesByTagsAndName(notes) {
-  return notes.sort((a, b) => {
+  return [...notes || []].sort((a, b) => {
     const tagsA = (a.tags ?? []).join(", ");
     const tagsB = (b.tags ?? []).join(", ");
     const tagCompare = tagsA.localeCompare(tagsB);
@@ -331,7 +434,7 @@ function sortNotesByTagsAndName(notes) {
   });
 }
 function sortNotesByNameAsc(notes) {
-  return notes.sort((a, b) => {
+  return [...notes || []].sort((a, b) => {
     const nameA = (a.name || "").toUpperCase();
     const nameB = (b.name || "").toUpperCase();
     if (nameA < nameB) return -1;
@@ -344,7 +447,10 @@ function sortNotesByNameAsc(notes) {
 function buildTagIndexFromNotes(notes) {
   const tagCounts = /* @__PURE__ */ new Map();
   let untaggedCount = 0;
+  let totalNotes = 0;
   for (const note of notes || []) {
+    if (!note || note.vault === true) continue;
+    totalNotes += 1;
     const noteTags = Array.isArray(note?.tags) ? [...new Set(note.tags.filter((t) => typeof t === "string" && t.trim()).map((t) => t.trim()))] : [];
     if (noteTags.length === 0) {
       untaggedCount += 1;
@@ -356,7 +462,7 @@ function buildTagIndexFromNotes(notes) {
   }
   const tags = Array.from(tagCounts.entries()).map(([tag, count]) => ({ tag, count })).sort((a, b) => a.tag.localeCompare(b.tag));
   return {
-    totalNotes: Array.isArray(notes) ? notes.length : 0,
+    totalNotes,
     untaggedCount,
     tags
   };
@@ -370,8 +476,10 @@ function getEisenhowerBadge(task) {
   return { key: "none", label: "None" };
 }
 function normalizeTaskForViewer(task) {
-  const status = task?.completedAt ? "completed" : task?.dismissedAt ? "dismissed" : "pending";
+  const status = getTaskStatus(task);
   const badge = getEisenhowerBadge(task);
+  const repeatValue = task?.repeat ? formatTaskRepeat(task.repeat) : "";
+  const repeat = repeatValue === "Not Available" ? "" : repeatValue;
   return {
     uuid: task?.uuid || "",
     noteUUID: task?.noteUUID || "",
@@ -387,7 +495,7 @@ function normalizeTaskForViewer(task) {
     hideUntil: task?.hideUntil ?? null,
     completedAt: task?.completedAt ?? null,
     dismissedAt: task?.dismissedAt ?? null,
-    repeat: task?.repeat ? formatTaskRepeat(task.repeat) : ""
+    repeat
   };
 }
 function summarizeNoteTasks(note, tasks) {
@@ -397,8 +505,7 @@ function summarizeNoteTasks(note, tasks) {
   }
   const { completed, dismissed, pending } = categorizeTasks(list);
   const total = list.length;
-  const finished = completed.length + dismissed.length;
-  const progressPct = total > 0 ? Math.round(finished / total * 100) : 0;
+  const progressPct = calculateCompletionPercent(list);
   const totalScore = calculateTotalScore(list);
   return {
     uuid: note.uuid,
@@ -417,15 +524,20 @@ function summarizeNoteTasks(note, tasks) {
 
 // anp-11-task-manager-pro/lib/amplenoteApi.js
 function alertUser(app, message) {
+  if (typeof app?.alert !== "function") {
+    return Promise.resolve(null);
+  }
   return app.alert(message);
 }
 function getEmojiSetting(app) {
-  return app.settings["Emoji"] || "default";
+  const value = app?.settings?.["Emoji"];
+  return typeof value === "string" && value ? value : "default";
 }
-async function getProgressSection(app) {
+async function getProgressSection(app, noteUUID) {
   try {
-    const sections = await app.getNoteSections({ uuid: app.context.noteUUID });
-    return sections.find((section) => section.heading?.text === PROGRESS_SECTION_HEADING);
+    const targetUUID = noteUUID || app?.context?.noteUUID;
+    const sections = await app.getNoteSections({ uuid: targetUUID });
+    return Array.isArray(sections) ? sections.find((section) => section.heading?.text === PROGRESS_SECTION_HEADING) : void 0;
   } catch (error) {
     console.error("Failed to fetch note sections:", error);
     throw error;
@@ -442,42 +554,88 @@ async function getNoteTasks(app, noteUUID, options) {
     throw error;
   }
 }
-async function replaceProgressSection(app, content, section) {
+async function replaceProgressSection(app, content, section, noteUUID) {
   try {
-    return await app.replaceNoteContent({ uuid: app.context.noteUUID }, content, { section });
+    const targetUUID = noteUUID || app?.context?.noteUUID;
+    return await app.replaceNoteContent({ uuid: targetUUID }, content, { section });
   } catch (error) {
     console.error("Failed to replace Progress section content:", error);
     throw error;
   }
 }
+async function queryNonVaultNotes(app, filterParams) {
+  const notes = await app.filterNotes(filterParams);
+  return (Array.isArray(notes) ? notes : []).filter(
+    (note) => note?.uuid && note.vault !== true
+  );
+}
 async function getAllNotes(app) {
   try {
-    return await app.filterNotes({});
+    return await queryNonVaultNotes(app, {});
   } catch (error) {
     console.error("Failed to retrieve notes:", error);
     throw error;
   }
 }
+function normalizeTagValues(value) {
+  const raw = Array.isArray(value) ? value : typeof value === "string" ? [value] : [];
+  const tags = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    for (const tag of item.split(",").map((part) => part.trim()).filter(Boolean)) {
+      if (!tags.includes(tag)) tags.push(tag);
+    }
+  }
+  return tags;
+}
 async function getFilteredNotesByTags(app, tagNamesOr, tagNamesAnd) {
-  const tagsArray = tagNamesOr ? tagNamesOr.split(",").map((tag) => tag.trim()).filter(Boolean) : [];
+  const tagsOr = normalizeTagValues(tagNamesOr);
+  const tagsAnd = normalizeTagValues(tagNamesAnd);
   const notesByUuid = /* @__PURE__ */ new Map();
-  const addNotes = (notes) => {
-    for (const note of notes) {
-      if (note?.uuid && !notesByUuid.has(note.uuid)) {
+  try {
+    if (tagsOr.length === 0 && tagsAnd.length === 0) {
+      for (const note of await queryNonVaultNotes(app, {})) {
         notesByUuid.set(note.uuid, note);
       }
-    }
-  };
-  try {
-    if (tagsArray.length > 0 || tagNamesAnd) {
-      for (const tag of tagsArray) {
-        addNotes(await app.filterNotes({ tag }));
-      }
-      if (tagNamesAnd) {
-        addNotes(await app.filterNotes({ tag: tagNamesAnd }));
-      }
     } else {
-      addNotes(await app.filterNotes({ group: "^vault" }));
+      let orMap = null;
+      if (tagsOr.length > 0) {
+        orMap = /* @__PURE__ */ new Map();
+        for (const tag of tagsOr) {
+          const notes = await queryNonVaultNotes(app, { tag });
+          for (const note of notes) {
+            if (!orMap.has(note.uuid)) orMap.set(note.uuid, note);
+          }
+        }
+      }
+      let andMap = null;
+      if (tagsAnd.length > 0) {
+        for (const tag of tagsAnd) {
+          const current = /* @__PURE__ */ new Map();
+          const notes = await queryNonVaultNotes(app, { tag });
+          for (const note of notes) {
+            current.set(note.uuid, note);
+          }
+          if (andMap === null) {
+            andMap = current;
+          } else {
+            const intersected = /* @__PURE__ */ new Map();
+            for (const [uuid, note] of andMap) {
+              if (current.has(uuid)) intersected.set(uuid, note);
+            }
+            andMap = intersected;
+          }
+        }
+      }
+      if (orMap !== null && andMap !== null) {
+        for (const [uuid, note] of orMap) {
+          if (andMap.has(uuid)) notesByUuid.set(uuid, note);
+        }
+      } else if (orMap !== null) {
+        for (const [uuid, note] of orMap) notesByUuid.set(uuid, note);
+      } else if (andMap !== null) {
+        for (const [uuid, note] of andMap) notesByUuid.set(uuid, note);
+      }
     }
   } catch (error) {
     console.error("Failed to filter notes by tags:", error);
@@ -488,7 +646,15 @@ async function getFilteredNotesByTags(app, tagNamesOr, tagNamesAnd) {
 async function createAndOpenReportNote(app, filename, content) {
   try {
     const noteUUIDNew = await app.createNote(`${filename}`, [REPORT_TAG]);
-    await app.insertContent({ uuid: noteUUIDNew }, content);
+    let safeContent = typeof content === "string" ? content : "";
+    if (safeContent.length > MAX_REPORT_CONTENT_LENGTH) {
+      const available = Math.max(0, MAX_REPORT_CONTENT_LENGTH - REPORT_TRUNCATION_NOTICE.length);
+      safeContent = `${safeContent.slice(0, available)}${REPORT_TRUNCATION_NOTICE}`;
+      console.warn(
+        `Report content for "${filename}" exceeded ${MAX_REPORT_CONTENT_LENGTH} characters and was truncated.`
+      );
+    }
+    await app.insertNoteContent({ uuid: noteUUIDNew }, safeContent);
     await app.navigate(`${AMPLENOTE_NOTE_BASE_URL}${noteUUIDNew}`);
     return noteUUIDNew;
   } catch (error) {
@@ -502,16 +668,16 @@ function promptExtractReport(app) {
     {
       inputs: [
         {
-          label: "Select Tags [OR] (Each tag is searched separately)",
+          label: "Select Tags [OR] (Each selected tag is searched separately)",
           type: "tags",
           limit: 10,
-          placeholder: "Enter tag/'s' (Max 10)"
+          placeholder: "Enter tag(s) (max 10)"
         },
         {
-          label: "Select Tags [AND] (Combined tag is searched)",
+          label: "Select Tags [AND] (Notes must have every selected tag)",
           type: "tags",
           limit: 10,
-          placeholder: "Enter tag/'s' (Max 10)"
+          placeholder: "Enter tag(s) (max 10)"
         },
         {
           label: "Select the Download Format",
@@ -529,20 +695,20 @@ function promptExtractReport(app) {
 }
 function promptFilteredReport(app) {
   return app.prompt(
-    "Select Details on which you want a Filtered Report - Summary Extract Report on. Note: If Tag selection is not made, all the Notes will be considered.",
+    "Select Details on which you want a Filtered Report - Summary Extract Report on. Note: If Tag selection is not made, all non-vault Notes will be considered.",
     {
       inputs: [
         {
-          label: "Select Tags [OR] (Each tag is searched separately)",
+          label: "Select Tags [OR] (Each selected tag is searched separately)",
           type: "tags",
           limit: 10,
-          placeholder: "Enter tag/'s' (Max 10)"
+          placeholder: "Enter tag(s) (max 10)"
         },
         {
-          label: "Select Tags [AND] (Combined tag is searched)",
+          label: "Select Tags [AND] (Notes must have every selected tag)",
           type: "tags",
           limit: 10,
-          placeholder: "Enter tag/'s' (Max 10)"
+          placeholder: "Enter tag(s) (max 10)"
         },
         {
           label: "Select the Time Duration",
@@ -604,8 +770,8 @@ function promptCustomDates(app, defaultDateStr) {
     "Select Time Span on which you want a Filtered Report - Summary Extract Report on.",
     {
       inputs: [
-        { label: "From Date (Edit the Month/Date/Year)", value: defaultDateStr, type: "string" },
-        { label: "Till Date (Edit the Month/Date/Year)", value: defaultDateStr, type: "string" }
+        { label: "From Date (dd-MMM-yyyy, e.g. 21-Nov-2024)", value: defaultDateStr, type: "string" },
+        { label: "Till Date (dd-MMM-yyyy, e.g. 21-Nov-2024)", value: defaultDateStr, type: "string" }
       ]
     }
   );
@@ -618,11 +784,29 @@ function setPluginStatus(app, message) {
 function getPluginUuid(app) {
   return typeof app?.context?.pluginUUID === "string" ? app.context.pluginUUID : "";
 }
+function setEmbedHTML(app, html) {
+  if (typeof app?.context?.setEmbedHTML !== "function") {
+    return false;
+  }
+  try {
+    app.context.setEmbedHTML(html);
+    return true;
+  } catch (err) {
+    console.warn("Optional setEmbedHTML loading shell failed:", err);
+    return false;
+  }
+}
 async function navigateToNote(app, noteUUID) {
   if (!noteUUID || typeof noteUUID !== "string") {
-    return;
+    return false;
   }
-  await app.navigate(`${AMPLENOTE_NOTE_BASE_URL}${noteUUID}`);
+  try {
+    const navigated = await app.navigate(`${AMPLENOTE_NOTE_BASE_URL}${noteUUID}`);
+    return navigated !== false;
+  } catch (error) {
+    console.error(`Failed to navigate to note ${noteUUID}:`, error);
+    throw error;
+  }
 }
 async function openTaskViewerEmbed(app, initialArgs = {}) {
   if (typeof app?.openEmbed !== "function") {
@@ -646,39 +830,53 @@ async function buildTagIndex(app) {
     refreshedAt: (/* @__PURE__ */ new Date()).toISOString()
   };
 }
+async function collectTasksFromNotes(app, noteHandles, options = { includeDone: true }, batchSize = VIEWER_SCAN_BATCH_SIZE) {
+  const notes = Array.isArray(noteHandles) ? noteHandles : [];
+  const size = Number.isInteger(batchSize) && batchSize > 0 ? batchSize : VIEWER_SCAN_BATCH_SIZE;
+  const items = [];
+  let failedCount = 0;
+  for (let i = 0; i < notes.length; i += size) {
+    const batch = notes.slice(i, i + size);
+    const results = await Promise.allSettled(
+      batch.map(async (note) => {
+        const tasks = await getNoteTasks(app, note.uuid, options);
+        return { note, tasks: Array.isArray(tasks) ? tasks : [] };
+      })
+    );
+    for (const result of results) {
+      if (result.status === "fulfilled") {
+        items.push(result.value);
+      } else {
+        failedCount += 1;
+      }
+    }
+  }
+  return { items, failedCount };
+}
 async function fetchNotesWithTasksForTags(app, params = {}) {
-  const tags = Array.isArray(params?.tags) ? params.tags.filter((t) => typeof t === "string" && t.trim()).map((t) => t.trim()) : [];
+  const tags = normalizeTagValues(params?.tags);
   const mode = params?.mode === "and" ? "and" : params?.mode === "or" ? "or" : "free";
   const includeUntagged = Boolean(params?.includeUntagged);
   let candidateNotes = [];
   if (includeUntagged) {
     const allNotes = await getAllNotes(app);
-    candidateNotes = (allNotes || []).filter((n) => !Array.isArray(n?.tags) || n.tags.length === 0);
+    candidateNotes = allNotes.filter((n) => !Array.isArray(n?.tags) || n.tags.length === 0);
   } else if (tags.length === 0) {
-    candidateNotes = await getFilteredNotesByTags(app, "", "");
+    candidateNotes = await getFilteredNotesByTags(app, [], []);
   } else if (mode === "and") {
-    const combinedTag = tags.join(",");
-    candidateNotes = await getFilteredNotesByTags(app, "", combinedTag);
+    candidateNotes = await getFilteredNotesByTags(app, [], tags);
   } else {
-    candidateNotes = await getFilteredNotesByTags(app, tags.join(","), "");
+    candidateNotes = await getFilteredNotesByTags(app, tags, []);
   }
+  const { items, failedCount } = await collectTasksFromNotes(
+    app,
+    candidateNotes,
+    { includeDone: true }
+  );
   const notesWithTasks = [];
-  let failedCount = 0;
-  for (let i = 0; i < candidateNotes.length; i += VIEWER_SCAN_BATCH_SIZE) {
-    const batch = candidateNotes.slice(i, i + VIEWER_SCAN_BATCH_SIZE);
-    const results = await Promise.allSettled(
-      batch.map(async (note) => {
-        const tasks = await getNoteTasks(app, note.uuid, { includeDone: true });
-        return summarizeNoteTasks(note, tasks);
-      })
-    );
-    for (const result of results) {
-      if (result.status === "fulfilled" && result.value) {
-        notesWithTasks.push(result.value);
-      } else if (result.status === "rejected") {
-        failedCount += 1;
-      }
-    }
+  for (const { note, tasks } of items) {
+    const summary = summarizeNoteTasks(note, tasks);
+    if (summary) notesWithTasks.push(summary);
   }
   return {
     notes: sortNotesByNameAsc(notesWithTasks),
@@ -722,7 +920,9 @@ var EMOJI_SETS = {
 
 // anp-11-task-manager-pro/lib/utils/progressBar.js
 function getTaskProgressBar(taskCompletedPercent, selectedSet = "default") {
-  const [emptySymbol, filledSymbol] = EMOJI_SETS[selectedSet] ?? EMOJI_SETS.default;
+  const hasSelectedSet = typeof selectedSet === "string" && Object.prototype.hasOwnProperty.call(EMOJI_SETS, selectedSet);
+  const selected = hasSelectedSet ? EMOJI_SETS[selectedSet] : EMOJI_SETS.default;
+  const [emptySymbol, filledSymbol] = Array.isArray(selected) && selected.length >= 2 ? selected : EMOJI_SETS.default;
   const safePercent = Number.isFinite(taskCompletedPercent) ? Math.min(100, Math.max(0, taskCompletedPercent)) : 0;
   const filledCount = Math.floor(safePercent / 10);
   const emptyCount = 10 - filledCount;
@@ -735,40 +935,63 @@ function getTaskProgressBar(taskCompletedPercent, selectedSet = "default") {
 
 // anp-11-task-manager-pro/lib/utils/exportUtils.js
 function neutralizeCsvFormula(value) {
-  const str = String(value);
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  const str = String(value ?? "");
   return /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
 }
 function escapeMarkdownCell(value) {
-  return String(value ?? "").replace(/\r?\n/g, " ").replace(/\|/g, "\\|");
+  return String(value ?? "").replace(/\r?\n|\r/g, " ").replace(/\|/g, "\\|");
 }
-function toCSV(data) {
+function toCSV(data, options = {}) {
   if (!Array.isArray(data) || data.length === 0) return "";
-  const headers = Object.keys(data[0]).map((field) => `"${neutralizeCsvFormula(field).replace(/"/g, '""')}"`).join(",");
+  const headers = Object.keys(data[0] || {});
+  const formatCell = (value) => {
+    if (value === null || value === void 0) return "";
+    return neutralizeCsvFormula(value);
+  };
+  const headerLine = headers.map((field) => `"${neutralizeCsvFormula(field).replace(/"/g, '""')}"`).join(",");
   const rows = data.map(
-    (obj) => Object.values(obj).map((value) => `"${neutralizeCsvFormula(value).replace(/"/g, '""')}"`).join(",")
+    (obj) => headers.map((header) => `"${formatCell(obj?.[header]).replace(/"/g, '""')}"`).join(",")
   );
-  return [headers, ...rows].join("\n");
+  const prefix = options?.bom ? "\uFEFF" : "";
+  return `${prefix}${[headerLine, ...rows].join("\n")}`;
 }
 function downloadFile(filename, content, contentType) {
   const blob = new Blob([content], { type: contentType });
+  const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
+  link.href = objectUrl;
   link.download = filename;
+  link.rel = "noopener";
+  const parent = typeof document !== "undefined" && (document.body || document.documentElement) || null;
+  if (parent && typeof parent.appendChild === "function") {
+    parent.appendChild(link);
+  }
   link.click();
-  URL.revokeObjectURL(link.href);
+  if (link.parentNode && typeof link.parentNode.removeChild === "function") {
+    link.parentNode.removeChild(link);
+  }
+  if (typeof setTimeout === "function") {
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+  } else {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 function downloadResults(results, dwFormat) {
   if (!Array.isArray(results) || results.length === 0) {
     console.warn("No tasks available to export.");
-    return;
+    return false;
   }
   let content = "";
-  let filename = DEFAULT_EXPORT_FILENAME;
+  const { YYMMDD, HHMMSS } = getReportTimestamp();
+  let filename = `${DEFAULT_EXPORT_FILENAME}_${YYMMDD}_${HHMMSS}`;
   let contentType = "text/plain";
   switch (dwFormat) {
     case "download_md": {
-      const keys = Object.keys(results[0]);
-      const rows = results.map((task) => `| ${Object.values(task).map(escapeMarkdownCell).join(" | ")} |`).join("\n");
+      const keys = Object.keys(results[0] || {});
+      const rows = results.map((task) => `| ${keys.map((key) => escapeMarkdownCell(task?.[key])).join(" | ")} |`).join("\n");
       const headers = `| ${keys.map(escapeMarkdownCell).join(" | ")} |`;
       const divider = `| ${keys.map(() => "---").join(" | ")} |`;
       content = `${headers}
@@ -779,7 +1002,7 @@ ${rows}`;
       break;
     }
     case "download_csv":
-      content = toCSV(results);
+      content = toCSV(results, { bom: true });
       filename += ".csv";
       contentType = "text/csv";
       break;
@@ -794,107 +1017,166 @@ ${rows}`;
       break;
     default:
       console.error("Unknown format selected:", dwFormat);
-      return;
+      return false;
   }
   downloadFile(filename, content, contentType);
+  return true;
 }
 
 // anp-11-task-manager-pro/lib/features/noteProgress.js
 async function handleNoteProgress(app, noteUUID) {
-  const section = await getProgressSection(app);
-  if (section === void 0) {
-    alertUser(app, MISSING_PROGRESS_SECTION_ALERT);
-    return;
-  }
-  const taskAll = await getNoteTasks(app, noteUUID, { includeDone: true });
-  const { completed, dismissed, pending } = categorizeTasks(taskAll);
-  const Completed = completed.sort((a, b) => sortByTimestamp(a, b, "completedAt")).map((task) => `Task: ${cleanTaskContentForFootnote(task.content)}, Completed At: ${formatUnixTimestamp(task.completedAt)}`);
-  const Dismissed = dismissed.sort((a, b) => sortByTimestamp(a, b, "dismissedAt")).map((task) => `Task: ${cleanTaskContentForFootnote(task.content)}, Dismissed At: ${formatUnixTimestamp(task.dismissedAt)}`);
-  const Pending = pending.sort((a, b) => sortByTimestamp(a, b, "startAt")).map(formatPendingTask);
-  const CompletedTasksDisplay = Completed.length > 0 ? Completed.join("\n") : "No tasks have been completed yet.";
-  const DismissedTasksDisplay = Dismissed.length > 0 ? Dismissed.join("\n") : "No tasks have been dismissed yet.";
-  const PendingTasksDisplay = Pending.length > 0 ? Pending.join("\n") : "No tasks is pending.";
-  const allTaskCategorized = `<mark>Task Summary:</mark>
+  try {
+    const targetUUID = noteUUID || app?.context?.noteUUID;
+    const section = await getProgressSection(app, targetUUID);
+    if (section === void 0) {
+      await alertUser(app, MISSING_PROGRESS_SECTION_ALERT);
+      return;
+    }
+    const taskAll = await getNoteTasks(app, targetUUID, { includeDone: true });
+    const { completed, dismissed, pending } = categorizeTasks(taskAll);
+    const Completed = [...completed].sort((a, b) => sortByTimestamp(a, b, "completedAt")).map((task) => `Task: ${cleanTaskContentForFootnote(task.content)}, Completed At: ${formatUnixTimestamp(task.completedAt)}`);
+    const Dismissed = [...dismissed].sort((a, b) => sortByTimestamp(a, b, "dismissedAt")).map((task) => `Task: ${cleanTaskContentForFootnote(task.content)}, Dismissed At: ${formatUnixTimestamp(task.dismissedAt)}`);
+    const Pending = [...pending].sort((a, b) => sortByTimestamp(a, b, "startAt")).map(formatPendingTask);
+    const CompletedTasksDisplay = Completed.length > 0 ? Completed.join("\n") : "No tasks have been completed yet.";
+    const DismissedTasksDisplay = Dismissed.length > 0 ? Dismissed.join("\n") : "No tasks have been dismissed yet.";
+    const PendingTasksDisplay = Pending.length > 0 ? Pending.join("\n") : "No tasks are pending.";
+    const allTaskCategorized = `<mark>Task Summary:</mark>
 *<mark>Pending Tasks: #${Pending.length}</mark>*
 ${PendingTasksDisplay}
 *<mark>Completed Tasks: #${Completed.length}</mark>*
 ${CompletedTasksDisplay}
 *<mark>Dismissed Tasks: #${Dismissed.length}</mark>*
 ${DismissedTasksDisplay}`.trim();
-  const taskAllN = taskAll.length;
-  const taskCompletedPercent = taskAllN > 0 ? Math.round((1 - pending.length / taskAllN) * 100) : 0;
-  const selectedSet = getEmojiSetting(app);
-  const taskProgress = getTaskProgressBar(taskCompletedPercent, selectedSet);
-  const allTaskCategorizedz = `
+    const taskCompletedPercent = calculateCompletionPercent(taskAll);
+    const selectedSet = getEmojiSetting(app);
+    const taskProgress = getTaskProgressBar(taskCompletedPercent, selectedSet);
+    const allTaskCategorizedz = `
 [Categorized Task: List View!][^CTLV]
 [^CTLV]: []()${allTaskCategorized}
 `;
-  return replaceProgressSection(app, `${taskProgress}
-${allTaskCategorizedz}`, section);
+    const replaced = await replaceProgressSection(
+      app,
+      `${taskProgress}
+${allTaskCategorizedz}`,
+      section,
+      targetUUID
+    );
+    if (replaced === false) {
+      await alertUser(app, "Failed to update the Progress section.");
+    }
+  } catch (error) {
+    console.error("Failed to update note progress:", error);
+    await alertUser(app, "Failed to update note progress. Check the console for details.");
+  }
 }
 
 // anp-11-task-manager-pro/lib/features/downloadExtractReport.js
+var ALLOWED_EXPORT_FORMATS = ["download_md", "download_csv", "download_txt", "download_json"];
 async function handleDownloadExtractReport(app) {
   try {
     const result = await promptExtractReport(app);
     if (!result) {
-      alertUser(app, CANCELLED_MESSAGE);
+      await alertUser(app, CANCELLED_MESSAGE);
       return;
     }
     const [tagNamesOr, tagNamesAnd, dwFormat] = result;
     if (!dwFormat) {
-      alertUser(app, "Note: Select any one of the Download Format.");
+      await alertUser(app, "Note: Select any one of the Download Format.");
       return;
     }
+    if (!ALLOWED_EXPORT_FORMATS.includes(dwFormat)) {
+      await alertUser(app, "Unknown download format selected.");
+      return;
+    }
+    setPluginStatus(app, "Collecting tasks for export\u2026");
     const notesG = await getFilteredNotesByTags(app, tagNamesOr, tagNamesAnd);
+    const { items, failedCount } = await collectTasksFromNotes(app, notesG, { includeDone: true });
+    if (failedCount > 0) {
+      console.warn(`Skipped ${failedCount} note(s) whose tasks could not be read.`);
+    }
     const allTasks = [];
-    for (const noteHandleG of notesG) {
-      const taskAll = await getNoteTasks(app, noteHandleG.uuid, { includeDone: true });
-      for (const task of taskAll) {
-        allTasks.push(buildExportTaskRecord(task, noteHandleG, true));
+    for (const { note, tasks } of items) {
+      for (const task of tasks) {
+        allTasks.push(buildExportTaskRecord(task, note, true));
       }
     }
-    downloadResults(allTasks, dwFormat);
+    const downloaded = downloadResults(allTasks, dwFormat);
+    if (!downloaded) {
+      await alertUser(app, "No tasks matched the selected filters to export.");
+    }
   } catch (error) {
     console.error("Failed to generate extract report:", error);
-    alertUser(app, "Failed to generate extract report. Check the console for details.");
+    await alertUser(app, "Failed to generate extract report. Check the console for details.");
+  } finally {
+    setPluginStatus(app, "");
   }
 }
 
 // anp-11-task-manager-pro/lib/features/filteredReportSummary.js
+var ALLOWED_OUTPUT_FORMATS = ["new", "download_md", "download_csv", "download_txt", "download_json"];
 async function handleFilteredReportSummary(app) {
   try {
     const result = await promptFilteredReport(app);
     if (!result) {
-      alertUser(app, CANCELLED_MESSAGE);
+      await alertUser(app, CANCELLED_MESSAGE);
       return;
     }
     const [tagNamesOr, tagNamesAnd, timeSpan, taskStatus, taskPriority, dwFormat] = result;
     const today = /* @__PURE__ */ new Date();
     let fromDate, tillDate;
+    let fromParsedDate = null;
+    let tillParsedDate = null;
+    if (!dwFormat) {
+      await alertUser(app, "Note: Select any one of the Download/Output Formats.");
+      return;
+    }
+    if (!ALLOWED_OUTPUT_FORMATS.includes(dwFormat)) {
+      await alertUser(app, "Unknown output method selected.");
+      return;
+    }
     if (timeSpan === "custom") {
       const resultDate = await promptCustomDates(app, formatDate(today));
       if (!resultDate) {
-        alertUser(app, CANCELLED_MESSAGE);
+        await alertUser(app, CANCELLED_MESSAGE);
         return;
       }
       [fromDate, tillDate] = resultDate;
       if (!fromDate || !tillDate) {
-        alertUser(app, "Note: Select both the Date conditions.");
+        await alertUser(app, "Note: Select both the Date conditions.");
+        return;
+      }
+      fromDate = String(fromDate).trim();
+      tillDate = String(tillDate).trim();
+      fromParsedDate = parseCustomDate(fromDate);
+      tillParsedDate = parseCustomDate(tillDate);
+      if (!fromParsedDate || !tillParsedDate) {
+        await alertUser(
+          app,
+          "Invalid date format. Use dd-MMM-yyyy (for example, 21-Nov-2024) for both the From and Till dates."
+        );
+        return;
+      }
+      if (fromParsedDate.getTime() > tillParsedDate.getTime()) {
+        await alertUser(app, "The From Date must be on or before the Till Date.");
         return;
       }
     }
     const precomputedDates = {
       now: today,
-      fromParsedDate: timeSpan === "custom" ? parseCustomDate(fromDate) : null,
-      tillParsedDate: timeSpan === "custom" ? parseCustomDate(tillDate) : null
+      fromParsedDate,
+      tillParsedDate
     };
+    setPluginStatus(app, "Collecting filtered tasks\u2026");
     const notesG = await getFilteredNotesByTags(app, tagNamesOr, tagNamesAnd);
+    const { items, failedCount } = await collectTasksFromNotes(app, notesG, { includeDone: true });
+    if (failedCount > 0) {
+      console.warn(`Skipped ${failedCount} note(s) whose tasks could not be read.`);
+    }
     const allTasks = [];
-    for (const noteHandleG of notesG) {
-      const taskAll = await getNoteTasks(app, noteHandleG.uuid, { includeDone: true });
-      for (const task of taskAll) {
-        if (taskStatus === "completed" && !task.completedAt || taskStatus === "dismissed" && !task.dismissedAt || taskStatus === "hidden" && !task.hideUntil || taskStatus === "starts" && !task.startAt || taskStatus === "ends" && !task.endAt) {
+    for (const { note, tasks } of items) {
+      for (const task of tasks) {
+        const status = getTaskStatus(task);
+        if (taskStatus === "completed" && status !== "completed" || taskStatus === "dismissed" && status !== "dismissed" || taskStatus === "hidden" && !task.hideUntil || taskStatus === "starts" && !task.startAt || taskStatus === "ends" && !task.endAt) {
           continue;
         }
         if (taskPriority === "imp" && !task.important || taskPriority === "urg" && !task.urgent || taskPriority === "imp_urg" && (!task.important || !task.urgent) || taskPriority === "none" && (task.important || task.urgent)) {
@@ -904,10 +1186,14 @@ async function handleFilteredReportSummary(app) {
         if (!isWithinTimeSpan(taskDate, timeSpan, fromDate, tillDate, precomputedDates)) {
           continue;
         }
-        allTasks.push(buildExportTaskRecord(task, noteHandleG, dwFormat !== "new"));
+        allTasks.push(buildExportTaskRecord(task, note, true));
       }
     }
     const results = sortTasksByStatus(allTasks, taskStatus);
+    if (results.length === 0) {
+      await alertUser(app, "No tasks matched the selected filters.");
+      return;
+    }
     const { YYMMDD, HHMMSS } = getReportTimestamp();
     const filename = `TM_Filter_Report_${YYMMDD}_${HHMMSS}`;
     if (dwFormat === "new") {
@@ -926,9 +1212,9 @@ async function handleFilteredReportSummary(app) {
 > **Tag/s OR:** ${tagNamesOr}
 > **Tag/s AND:** ${tagNamesAnd}
 > **Time Span:** ${timeSpan}
-> **Custom Time Span:** ${fromDate} - **Time Span:** ${tillDate}
+> **Custom Time Span:** ${fromDate} - **Till Date:** ${tillDate}
 > **Time Status:** ${taskStatus}
-> **Time Priority:** ${taskPriority}
+> **Task Priority:** ${taskPriority}
 > **Download/Output Format:** ${dwFormat}
 > **Generated At:** ${YYMMDD}_${HHMMSS}
 
@@ -936,151 +1222,213 @@ async function handleFilteredReportSummary(app) {
 `;
       await createAndOpenReportNote(app, filename, resultText);
     } else {
-      downloadResults(results, dwFormat);
+      const downloaded = downloadResults(results, dwFormat);
+      if (!downloaded) {
+        await alertUser(app, "Could not generate the filtered report export.");
+      }
     }
   } catch (error) {
     console.error("Failed to generate filtered summary report:", error);
-    alertUser(app, "Failed to generate filtered summary report. Check the console for details.");
+    await alertUser(app, "Failed to generate filtered summary report. Check the console for details.");
+  } finally {
+    setPluginStatus(app, "");
   }
 }
 
 // anp-11-task-manager-pro/lib/features/reportActiveTasks.js
 async function handleReportActiveTasks(app) {
-  const notesGroupNames = /* @__PURE__ */ new Set();
-  const notesG = sortNotesByTagsAndName(await getAllNotes(app));
-  const selectedSet = getEmojiSetting(app);
-  for (const noteHandleG of notesG) {
-    const taskAll = await getNoteTasks(app, noteHandleG.uuid, { includeDone: true });
-    const { completed, dismissed, pending } = categorizeTasks(taskAll);
-    const totalScore = calculateTotalScore(taskAll);
-    if (pending.length !== 0) {
-      const totalTasks = pending.length + completed.length + dismissed.length;
-      const taskCompletedPercent = totalTasks > 0 ? Math.round((1 - pending.length / totalTasks) * 100) : 0;
-      const taskProgress = getTaskProgressBar(taskCompletedPercent, selectedSet);
-      const safeTags = escapeMarkdownCell(noteHandleG.tags);
-      const safeName = escapeMarkdownCell(noteHandleG.name || "Untitled Note").replace(/[\[\]]/g, "");
-      notesGroupNames.add(
-        `| ${safeTags} | [${safeName}](${AMPLENOTE_NOTE_BASE_URL}${noteHandleG.uuid}) | ${taskProgress} | ${pending.length === 0 ? " - " : pending.length} | ${completed.length === 0 ? " - " : completed.length} | ${dismissed.length === 0 ? " - " : dismissed.length} | ${totalScore} | |`
-      );
+  try {
+    const notesG = sortNotesByTagsAndName(await getAllNotes(app));
+    const selectedSet = getEmojiSetting(app);
+    setPluginStatus(app, "Building active tasks report\u2026");
+    const { items, failedCount } = await collectTasksFromNotes(app, notesG, { includeDone: true });
+    if (failedCount > 0) {
+      console.warn(`Skipped ${failedCount} note(s) whose tasks could not be read.`);
     }
-  }
-  const results = Array.from(notesGroupNames);
-  const resultText = `${ACTIVE_TASKS_README}
+    const notesGroupNames = /* @__PURE__ */ new Set();
+    for (const { note: noteHandleG, tasks: taskAll } of items) {
+      const { completed, dismissed, pending } = categorizeTasks(taskAll);
+      const totalScore = calculateTotalScore(taskAll);
+      if (pending.length !== 0) {
+        const taskCompletedPercent = calculateCompletionPercent(taskAll);
+        const taskProgress = getTaskProgressBar(taskCompletedPercent, selectedSet);
+        const safeTags = escapeMarkdownCell(noteHandleG.tags);
+        const safeName = escapeMarkdownCell(noteHandleG.name || "Untitled Note").replaceAll("[", "").replaceAll("]", "");
+        notesGroupNames.add(
+          `| ${safeTags} | [${safeName}](${AMPLENOTE_NOTE_BASE_URL}${noteHandleG.uuid}) | ${taskProgress} | ${pending.length === 0 ? " - " : pending.length} | ${completed.length === 0 ? " - " : completed.length} | ${dismissed.length === 0 ? " - " : dismissed.length} | ${totalScore} | |`
+        );
+      }
+    }
+    const results = Array.from(notesGroupNames);
+    const resultText = `${ACTIVE_TASKS_README}
 | Tags \u{1F3F7}\uFE0F | Note Link \u{1F517} | Progress Bar \u{1F4CA} | \u2757 | \u2714\uFE0F | \u2716\uFE0F | \u{1F522} | \u2712\uFE0F |
 |---|---|---|---|---|---|---|---|---|
 ||| Total |=sum(below)|=sum(below)|=sum(below)|=sum(below)||
 ` + results.join("\n") + "\n||| Total |=sum(above)|=sum(above)|=sum(above)|=sum(above)||\n| Tags \u{1F3F7}\uFE0F | Note Link \u{1F517} | Progress Bar \u{1F4CA} | \u2757 | \u2714\uFE0F | \u2716\uFE0F | \u{1F522} | \u2712\uFE0F |\n";
-  const { YYMMDD, HHMMSS } = getReportTimestamp();
-  const filename = `TM_Overall_Act_${YYMMDD}_${HHMMSS}`;
-  await createAndOpenReportNote(app, filename, resultText);
+    const { YYMMDD, HHMMSS } = getReportTimestamp();
+    const filename = `TM_Overall_Act_${YYMMDD}_${HHMMSS}`;
+    await createAndOpenReportNote(app, filename, resultText);
+  } catch (error) {
+    console.error("Failed to generate active tasks report:", error);
+    await alertUser(app, "Failed to generate active tasks report. Check the console for details.");
+  } finally {
+    setPluginStatus(app, "");
+  }
 }
 
 // anp-11-task-manager-pro/lib/features/reportFinishedTasks.js
 async function handleReportFinishedTasks(app) {
-  const notesGroupNames = /* @__PURE__ */ new Set();
-  const notesG = sortNotesByTagsAndName(await getAllNotes(app));
-  const selectedSet = getEmojiSetting(app);
-  for (const noteHandleG of notesG) {
-    const taskAll = await getNoteTasks(app, noteHandleG.uuid, { includeDone: true });
-    const { completed, dismissed, pending } = categorizeTasks(taskAll);
-    const totalScore = calculateTotalScore(taskAll);
-    if (pending.length === 0 && (completed.length !== 0 || dismissed.length !== 0)) {
-      const totalTasks = pending.length + completed.length + dismissed.length;
-      const taskCompletedPercent = totalTasks > 0 ? Math.round((1 - pending.length / totalTasks) * 100) : 0;
-      const taskProgress = getTaskProgressBar(taskCompletedPercent, selectedSet);
-      const safeTags = escapeMarkdownCell(noteHandleG.tags);
-      const safeName = escapeMarkdownCell(noteHandleG.name || "Untitled Note").replace(/[\[\]]/g, "");
-      notesGroupNames.add(
-        `| ${safeTags} | [${safeName}](${AMPLENOTE_NOTE_BASE_URL}${noteHandleG.uuid}) | ${taskProgress} | ${pending.length === 0 ? " - " : pending.length} | ${completed.length === 0 ? " - " : completed.length} | ${dismissed.length === 0 ? " - " : dismissed.length} | ${totalScore} | |`
-      );
+  try {
+    const notesG = sortNotesByTagsAndName(await getAllNotes(app));
+    const selectedSet = getEmojiSetting(app);
+    setPluginStatus(app, "Building finished tasks report\u2026");
+    const { items, failedCount } = await collectTasksFromNotes(app, notesG, { includeDone: true });
+    if (failedCount > 0) {
+      console.warn(`Skipped ${failedCount} note(s) whose tasks could not be read.`);
     }
-  }
-  const results = Array.from(notesGroupNames);
-  const resultText = `${FINISHED_TASKS_README}
+    const notesGroupNames = /* @__PURE__ */ new Set();
+    for (const { note: noteHandleG, tasks: taskAll } of items) {
+      const { completed, dismissed, pending } = categorizeTasks(taskAll);
+      const totalScore = calculateTotalScore(taskAll);
+      if (pending.length === 0 && (completed.length !== 0 || dismissed.length !== 0)) {
+        const taskCompletedPercent = calculateCompletionPercent(taskAll);
+        const taskProgress = getTaskProgressBar(taskCompletedPercent, selectedSet);
+        const safeTags = escapeMarkdownCell(noteHandleG.tags);
+        const safeName = escapeMarkdownCell(noteHandleG.name || "Untitled Note").replaceAll("[", "").replaceAll("]", "");
+        notesGroupNames.add(
+          `| ${safeTags} | [${safeName}](${AMPLENOTE_NOTE_BASE_URL}${noteHandleG.uuid}) | ${taskProgress} | ${pending.length === 0 ? " - " : pending.length} | ${completed.length === 0 ? " - " : completed.length} | ${dismissed.length === 0 ? " - " : dismissed.length} | ${totalScore} | |`
+        );
+      }
+    }
+    const results = Array.from(notesGroupNames);
+    const resultText = `${FINISHED_TASKS_README}
 | Tags \u{1F3F7}\uFE0F | Note Link \u{1F517} | Progress Bar \u{1F4CA} | \u2757 | \u2714\uFE0F | \u2716\uFE0F | \u{1F522} | \u2712\uFE0F |
 |---|---|---|---|---|---|---|---|---|
 ||| Total |0|=sum(below)|=sum(below)|=sum(below)||
 ` + results.join("\n") + "\n||| Total |0|=sum(above)|=sum(above)|=sum(above)||\n| Tags \u{1F3F7}\uFE0F | Note Link \u{1F517} | Progress Bar \u{1F4CA} | \u2757 | \u2714\uFE0F | \u2716\uFE0F | \u{1F522} | \u2712\uFE0F |\n";
-  const { YYMMDD, HHMMSS } = getReportTimestamp();
-  const filename = `TM_Overall_Fin_${YYMMDD}_${HHMMSS}`;
-  await createAndOpenReportNote(app, filename, resultText);
+    const { YYMMDD, HHMMSS } = getReportTimestamp();
+    const filename = `TM_Overall_Fin_${YYMMDD}_${HHMMSS}`;
+    await createAndOpenReportNote(app, filename, resultText);
+  } catch (error) {
+    console.error("Failed to generate finished tasks report:", error);
+    await alertUser(app, "Failed to generate finished tasks report. Check the console for details.");
+  } finally {
+    setPluginStatus(app, "");
+  }
 }
 
 // anp-11-task-manager-pro/lib/features/trendOverDates.js
 async function handleTrendOverDates(app) {
-  const entries = [];
-  const notesG = await getAllNotes(app);
-  for (const noteHandleG of notesG) {
-    const taskAll = await getNoteTasks(app, noteHandleG.uuid, { includeDone: true });
-    const { completed, dismissed } = categorizeTasks(taskAll);
-    if (completed.length !== 0 || dismissed.length !== 0) {
-      for (const task of taskAll) {
+  try {
+    const notesG = await getAllNotes(app);
+    setPluginStatus(app, "Building task trend report\u2026");
+    const { items, failedCount } = await collectTasksFromNotes(app, notesG, { includeDone: true });
+    if (failedCount > 0) {
+      console.warn(`Skipped ${failedCount} note(s) whose tasks could not be read.`);
+    }
+    const entries = [];
+    for (const { tasks } of items) {
+      for (const task of tasks) {
+        const status = getTaskStatus(task);
+        if (status === "pending") continue;
+        const rawDate = status === "completed" ? task.completedAt : task.dismissedAt;
+        if (!rawDate) continue;
         const score = Number.isFinite(task.score) ? task.score : parseFloat(task.score) || 0;
-        if (task.completedAt) {
-          entries.push({ date: formatTrendDate(task.completedAt), score, status: "Completed" });
-        }
-        if (task.dismissedAt) {
-          entries.push({ date: formatTrendDate(task.dismissedAt), score, status: "Dismissed" });
-        }
+        entries.push({
+          dayKey: getLocalDateKey(rawDate),
+          timestamp: rawDate,
+          score,
+          status: status === "completed" ? "Completed" : "Dismissed"
+        });
       }
     }
-  }
-  entries.sort((a, b) => new Date(a.date) - new Date(b.date));
-  const notesGroupMap = /* @__PURE__ */ new Map();
-  for (const { date, score, status } of entries) {
-    const key = `${date}\0${status}`;
-    if (notesGroupMap.has(key)) {
-      const existingEntry = notesGroupMap.get(key);
-      existingEntry.count += 1;
-      existingEntry.totalScore += score;
-    } else {
-      notesGroupMap.set(key, { date, status, count: 1, totalScore: score });
+    if (entries.length === 0) {
+      await alertUser(app, "No completed or dismissed tasks found for the trend report.");
+      return;
     }
-  }
-  const results = Array.from(
-    notesGroupMap.values(),
-    ({ date, count, totalScore, status }) => `|${date}|${count}|${totalScore.toFixed(2)}|${status}| |`
-  );
-  const resultText = `${TREND_OVER_DATES_README}
+    entries.sort((a, b) => a.dayKey < b.dayKey ? -1 : a.dayKey > b.dayKey ? 1 : 0);
+    const notesGroupMap = /* @__PURE__ */ new Map();
+    for (const { dayKey, timestamp, score, status } of entries) {
+      const key = `${dayKey}\0${status}`;
+      if (notesGroupMap.has(key)) {
+        const existingEntry = notesGroupMap.get(key);
+        existingEntry.count += 1;
+        existingEntry.totalScore += score;
+      } else {
+        notesGroupMap.set(key, {
+          date: formatTrendDate(timestamp),
+          status,
+          count: 1,
+          totalScore: score
+        });
+      }
+    }
+    const results = Array.from(
+      notesGroupMap.values(),
+      ({ date, count, totalScore, status }) => `|${date}|${count}|${totalScore.toFixed(2)}|${status}| |`
+    );
+    const resultText = `${TREND_OVER_DATES_README}
 | Date \u{1F4C5} | Task Count \u{1F522} | Total Score \u{1F522} | Status \u2714\uFE0F\u2716\uFE0F | \u2712\uFE0F |
 |---|---|---|---|---|
 | Total |=sum(below)|=sum(below)|||
 ` + results.join("\n") + "\n| Total |=sum(above)|=sum(above)|||\n| Date \u{1F4C5} | Task Count \u{1F522} | Total Score \u{1F522} | Status \u2714\uFE0F\u2716\uFE0F | \u2712\uFE0F |\n";
-  const { YYMMDD, HHMMSS } = getReportTimestamp();
-  const filename = `TM_Overall_Trend_${YYMMDD}_${HHMMSS}`;
-  await createAndOpenReportNote(app, filename, resultText);
+    const { YYMMDD, HHMMSS } = getReportTimestamp();
+    const filename = `TM_Overall_Trend_${YYMMDD}_${HHMMSS}`;
+    await createAndOpenReportNote(app, filename, resultText);
+  } catch (error) {
+    console.error("Failed to generate task trend report:", error);
+    await alertUser(app, "Failed to generate task trend report. Check the console for details.");
+  } finally {
+    setPluginStatus(app, "");
+  }
 }
 
 // anp-11-task-manager-pro/lib/features/eisenhowerMatrix.js
 async function handleEisenhowerMatrix(app) {
-  const notesGroupNames = /* @__PURE__ */ new Set();
-  const notesG = sortNotesByTagsAndName(await getAllNotes(app));
-  for (const noteHandleG of notesG) {
-    const taskAll = await getNoteTasks(app, noteHandleG.uuid, { includeDone: false });
-    const totalScore = calculateTotalScore(taskAll);
-    const {
-      importantAndUrgent,
-      importantNotUrgent,
-      notImportantButUrgent,
-      notImportantNotUrgent
-    } = classifyEisenhowerQuadrants(taskAll);
-    if (importantAndUrgent.length || importantNotUrgent.length || notImportantButUrgent.length || notImportantNotUrgent.length) {
-      const safeTags = escapeMarkdownCell(noteHandleG.tags);
-      const safeName = escapeMarkdownCell(noteHandleG.name || "Untitled Note").replace(/[\[\]]/g, "");
-      notesGroupNames.add(
-        `| ${safeTags} | [${safeName}](${AMPLENOTE_NOTE_BASE_URL}${noteHandleG.uuid}) | ${importantAndUrgent.length === 0 ? " - " : importantAndUrgent.length} | ${importantNotUrgent.length === 0 ? " - " : importantNotUrgent.length} | ${notImportantButUrgent.length === 0 ? " - " : notImportantButUrgent.length} | ${notImportantNotUrgent.length === 0 ? " - " : notImportantNotUrgent.length} | ${totalScore} | |`
-      );
+  try {
+    const notesG = sortNotesByTagsAndName(await getAllNotes(app));
+    setPluginStatus(app, "Building Eisenhower Matrix report\u2026");
+    const { items, failedCount } = await collectTasksFromNotes(
+      app,
+      notesG,
+      { includeDone: false }
+    );
+    if (failedCount > 0) {
+      console.warn(`Skipped ${failedCount} note(s) whose tasks could not be read.`);
     }
-  }
-  const results = Array.from(notesGroupNames);
-  const resultText = `${EISENHOWER_MATRIX_README}
+    const notesGroupNames = /* @__PURE__ */ new Set();
+    for (const { note: noteHandleG, tasks: taskAll } of items) {
+      const { pending } = categorizeTasks(taskAll);
+      const totalScore = calculateTotalScore(pending);
+      const {
+        importantAndUrgent,
+        importantNotUrgent,
+        notImportantButUrgent,
+        notImportantNotUrgent
+      } = classifyEisenhowerQuadrants(pending);
+      if (importantAndUrgent.length || importantNotUrgent.length || notImportantButUrgent.length || notImportantNotUrgent.length) {
+        const safeTags = escapeMarkdownCell(noteHandleG.tags);
+        const safeName = escapeMarkdownCell(noteHandleG.name || "Untitled Note").replaceAll("[", "").replaceAll("]", "");
+        notesGroupNames.add(
+          `| ${safeTags} | [${safeName}](${AMPLENOTE_NOTE_BASE_URL}${noteHandleG.uuid}) | ${importantAndUrgent.length === 0 ? " - " : importantAndUrgent.length} | ${importantNotUrgent.length === 0 ? " - " : importantNotUrgent.length} | ${notImportantButUrgent.length === 0 ? " - " : notImportantButUrgent.length} | ${notImportantNotUrgent.length === 0 ? " - " : notImportantNotUrgent.length} | ${totalScore} | |`
+        );
+      }
+    }
+    const results = Array.from(notesGroupNames);
+    const resultText = `${EISENHOWER_MATRIX_README}
 | Tags \u{1F3F7}\uFE0F | Note Link \u{1F517} | \u{1F525} | \u26A1 | \u26BE | \u{1F5D1}\uFE0F | \u{1F522} | \u2712\uFE0F |
 |---|---|---|---|---|---|---|---|---|
 || Total |=sum(below)|=sum(below)|=sum(below)|=sum(below)|=sum(below)||
 ` + results.join("\n") + "\n|| Total |=sum(above)|=sum(above)|=sum(above)|=sum(above)|=sum(above)||\n| Tags \u{1F3F7}\uFE0F | Note Link \u{1F517} | \u{1F525} | \u26A1 | \u26BE | \u{1F5D1}\uFE0F | \u{1F522} | \u2712\uFE0F |\n";
-  const { YYMMDD, HHMMSS } = getReportTimestamp();
-  const filename = `TM_Overall_E_M_${YYMMDD}_${HHMMSS}`;
-  await createAndOpenReportNote(app, filename, resultText);
+    const { YYMMDD, HHMMSS } = getReportTimestamp();
+    const filename = `TM_Overall_E_M_${YYMMDD}_${HHMMSS}`;
+    await createAndOpenReportNote(app, filename, resultText);
+  } catch (error) {
+    console.error("Failed to generate Eisenhower Matrix report:", error);
+    await alertUser(app, "Failed to generate Eisenhower Matrix report. Check the console for details.");
+  } finally {
+    setPluginStatus(app, "");
+  }
 }
 
 // anp-11-task-manager-pro/lib/features/viewerTaskManager.js
@@ -1224,7 +1572,7 @@ function buildTaskViewerHtml(options = {}) {
   .btn:hover { background: var(--surface-2); border-color: var(--scroll); }
   .btn:active { transform: translateY(0.5px); }
   .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .btn:focus-visible, .icon-btn:focus-visible, .tag-row:focus-visible,
+  .btn:focus-visible, .icon-btn:focus-visible, .tag-row:focus-visible, .tag-toggle:focus-visible,
   .note-card:focus-visible, .select-sm:focus-visible, .mini-input:focus-visible,
   .search-input:focus-visible, .mode-btn:focus-visible, .link-btn:focus-visible {
     outline: 2px solid var(--accent); outline-offset: 1px;
@@ -1270,11 +1618,13 @@ function buildTaskViewerHtml(options = {}) {
   }
   .pane-scroll {
     flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 9px;
+    scrollbar-width: thin; scrollbar-color: var(--scroll) transparent;
   }
-  .pane-scroll::-webkit-scrollbar { width: 7px; height: 7px; }
-  .pane-scroll::-webkit-scrollbar-track { background: transparent; }
-  .pane-scroll::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 4px; }
-  .pane-scroll::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+  .pane-scroll::-webkit-scrollbar, .modal-body::-webkit-scrollbar { width: 7px; height: 7px; }
+  .pane-scroll::-webkit-scrollbar-track, .modal-body::-webkit-scrollbar-track { background: transparent; }
+  .pane-scroll::-webkit-scrollbar-thumb, .modal-body::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 4px; }
+  .pane-scroll::-webkit-scrollbar-thumb:hover, .modal-body::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+  .modal-body { scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
 
   /* Tag pane */
   .mode-group { display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; flex-shrink: 0; }
@@ -1307,6 +1657,7 @@ function buildTaskViewerHtml(options = {}) {
   .tag-toggle {
     width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center;
     color: var(--muted); font-size: 10px; flex-shrink: 0; border-radius: 4px;
+    border: none; background: transparent; padding: 0; cursor: pointer;
   }
   .tag-toggle:hover { background: rgba(100,116,139,0.16); color: var(--text); }
   .tag-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1502,12 +1853,22 @@ function buildTaskViewerHtml(options = {}) {
   }
   .modal-backdrop.open { display: flex; }
   .modal {
-    width: 100%; max-width: 470px; background: var(--surface); border: 1px solid var(--border);
+    width: 100%; max-width: 470px; max-height: calc(100vh - 32px); display: flex; flex-direction: column;
+    background: var(--surface); border: 1px solid var(--border);
     border-radius: 12px; box-shadow: var(--shadow); padding: 18px 20px;
   }
-  .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .modal.modal-wide { max-width: 560px; }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-shrink: 0; }
   .modal-title { font-weight: 700; font-size: 15px; margin: 0; letter-spacing: -0.01em; }
-  .modal-body { font-size: 12.5px; line-height: 1.55; color: var(--text); }
+  .modal-body { font-size: 12.5px; line-height: 1.55; color: var(--text); overflow-y: auto; padding-right: 4px; }
+  .info-section {
+    margin: 10px 0; padding: 9px 11px; border-radius: 8px;
+    background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .info-section-title { font-weight: 700; font-size: 12px; margin: 0 0 5px; color: var(--text); }
+  .info-list { margin: 0; padding-left: 17px; }
+  .info-list li { margin: 2px 0; }
+  .modal-foot { flex-shrink: 0; }
   .modal-body kbd {
     display: inline-block; padding: 1px 5.5px; border-radius: 4px; font-size: 11px;
     border: 1px solid var(--border); background: var(--surface-2); font-family: monospace;
@@ -1626,8 +1987,8 @@ function buildTaskViewerHtml(options = {}) {
 
   <footer class="footer">
     <div class="footer-group">
-      <span id="statusText">Ready</span>
-      <span id="footerCounts" class="pill tabular">0 notes \xB7 0 tasks</span>
+      <span id="statusText" aria-live="polite">Ready</span>
+      <span id="footerCounts" class="pill tabular" aria-live="polite">0 notes \xB7 0 tasks</span>
     </div>
     <div class="footer-group">
       <span id="lastRefreshedPill" class="pill tabular">Tag cache: \u2014</span>
@@ -1645,13 +2006,13 @@ function buildTaskViewerHtml(options = {}) {
       Scanning note tags only (not task text). Speed depends on your system and total number of notes in Amplenote.
     </div>
     <div class="modal-foot">
-      <button id="btnStatusClose" class="btn btn-primary" disabled>Close</button>
+      <button id="btnStatusClose" class="btn btn-primary">Close</button>
     </div>
   </div>
 </div>
 
 <div id="infoModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
-  <div class="modal">
+  <div class="modal modal-wide">
     <div class="modal-head">
       <h2 id="infoModalTitle" class="modal-title">About Task Explorer</h2>
       <button id="btnInfoX" class="btn icon-btn" aria-label="Close">\u2715</button>
@@ -1660,10 +2021,47 @@ function buildTaskViewerHtml(options = {}) {
       <p style="margin-top:0;">
         <strong>Hybrid Cache Architecture:</strong> Only the tag tree and note counts are stored locally in browser
         <code>localStorage</code> for instant startup. When you select tags or a note, notes and tasks are fetched
-        <strong>live and dynamically</strong> for the current session.
+        <strong>live and dynamically</strong> for the current session. Vault (end-to-end encrypted) notes are excluded.
       </p>
-      <p><strong>Keyboard Shortcuts:</strong></p>
-      <ul style="margin:6px 0;padding-left:18px;">
+
+      <div class="info-section">
+        <p class="info-section-title">How to Read Numbers \u2014 Tags Pane</p>
+        <ul class="info-list">
+          <li><strong>All Notes / Untagged counts:</strong> Total non-vault notes in the cached tag index (includes notes with zero tasks).</li>
+          <li><strong>Tag pill number:</strong> Non-vault notes with that tag. Parent tags include notes in nested child tags.</li>
+          <li><strong>Free / OR / AND modes:</strong> <em>Free</em> selects one tag; <em>OR</em> matches notes with any selected tag; <em>AND</em> matches notes with every selected tag.</li>
+        </ul>
+      </div>
+
+      <div class="info-section">
+        <p class="info-section-title">How to Read Numbers \u2014 Notes Pane</p>
+        <ul class="info-list">
+          <li><strong>Header count pill:</strong> Notes with \u22651 task matching the current tag selection, status filter, and search query.</li>
+          <li><strong><code>pending \xB7 done \xB7 dis</code>:</strong> Exclusive task counts for that note (if a task has both completion and dismissal timestamps, it counts once as <em>completed</em>).</li>
+          <li><strong>Progress bar &amp; <code>%</code>:</strong> <code>(completed + dismissed) / total \xD7 100</code>, rounded and clamped to <code>0\u2013100%</code>. Turns green when <code>pending = 0</code>.</li>
+          <li><strong><code>\u2605</code> score:</strong> Sum of task scores across <strong>all</strong> tasks in the note (pending + completed + dismissed), rounded to 2 decimal places.</li>
+        </ul>
+      </div>
+
+      <div class="info-section">
+        <p class="info-section-title">How to Read Numbers \u2014 Tasks Pane (Detail View)</p>
+        <ul class="info-list">
+          <li><strong>Stats strip (<code>Progress</code>, <code>Pending</code>, <code>Done</code>, <code>Dismissed</code>, <code>Score</code>):</strong> Live totals for the selected note, refreshed when you open it and synced back to the Notes pane and footer.</li>
+          <li><strong>Tab counts (<code>Pending</code>, <code>Completed</code>, <code>Dismissed</code>, <code>All</code>):</strong> Exclusive task counts inside each status tab.</li>
+          <li><strong>Task badges:</strong> Eisenhower priority quadrant, individual <code>\u2605</code> score, relevant dates, and <code>\u21BB Repeat</code> (shown only for valid repeat rules).</li>
+        </ul>
+      </div>
+
+      <div class="info-section">
+        <p class="info-section-title">How to Read Numbers \u2014 Footer / Display View</p>
+        <ul class="info-list">
+          <li><strong><code>X notes \xB7 Y tasks</code>:</strong> Total notes and tasks currently loaded for the active tag selection.</li>
+          <li><strong><code>Tag cache</code> timestamp:</strong> When the metadata-only tag index was last scanned and saved to <code>localStorage</code>.</li>
+        </ul>
+      </div>
+
+      <p style="margin-bottom:4px;"><strong>Keyboard Shortcuts:</strong></p>
+      <ul style="margin:4px 0 6px;padding-left:18px;">
         <li><kbd>/</kbd> or <kbd>Ctrl+F</kbd> \u2014 Open search bar (<kbd>Esc</kbd> clears/closes)</li>
         <li><kbd>T</kbd> \u2014 Cycle across 8 themes (4 light + 4 dark)</li>
         <li><kbd>?</kbd> or <kbd>H</kbd> \u2014 Open this Info &amp; Shortcuts modal</li>
@@ -1678,7 +2076,7 @@ function buildTaskViewerHtml(options = {}) {
 
 <div id="lightboxModal" class="lightbox-backdrop" role="dialog" aria-modal="true" aria-label="Image preview">
   <button id="btnLightboxClose" class="lightbox-close" aria-label="Close image preview">\u2715</button>
-  <img id="lightboxImg" class="lightbox-img" alt="Enlarged task image" />
+  <img id="lightboxImg" class="lightbox-img" alt="Enlarged task image" referrerpolicy="no-referrer" />
 </div>
 
 <script>
@@ -1687,10 +2085,11 @@ function buildTaskViewerHtml(options = {}) {
   const CACHE_KEYS = BOOT.cacheKeys;
   const THEMES = BOOT.themes;
   const DEFAULT_PREFS = BOOT.defaultPrefs;
+  const freshTagIndex = sanitizeTagIndex(BOOT.initialTagIndex);
 
   const state = {
     prefs: loadPrefs(),
-    tagIndex: loadTagCache() || BOOT.initialTagIndex || null,
+    tagIndex: freshTagIndex || loadTagCache() || null,
     selectedScope: "all", // "all" | "untagged" | "tags"
     selectedTags: [],
     collapsedPaths: new Set(),
@@ -1698,15 +2097,20 @@ function buildTaskViewerHtml(options = {}) {
     notes: [],
     selectedNoteUUID: "",
     selectedNoteTasks: [],
+    renderedDetailNoteUUID: "",
     openInfoCards: new Map(), // taskUUID -> boolean override
     taskTab: "pending", // "pending" | "completed" | "dismissed" | "all"
     searchQuery: "",
     tagSearchQuery: "",
     reqSeq: 0,
     taskReqSeq: 0,
+    refreshSeq: 0,
     refreshing: false,
     loadingNotes: false,
   };
+
+  let lastFocusedBeforeModal = null;
+  let lastNarrowViewport = null;
 
   const els = {
     workspace: document.getElementById("workspace"),
@@ -1756,10 +2160,24 @@ function buildTaskViewerHtml(options = {}) {
   function safeStorageRemove(key) {
     try { window.localStorage.removeItem(key); } catch (e) {}
   }
+  function sanitizePrefs(raw) {
+    const safe = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    const prefs = Object.assign({}, DEFAULT_PREFS);
+    if (THEMES.some((t) => t.id === safe.theme)) prefs.theme = safe.theme;
+    if (["compact", "cozy", "spacious"].includes(safe.density)) prefs.density = safe.density;
+    if (["free", "or", "and"].includes(safe.tagMode)) prefs.tagMode = safe.tagMode;
+    if (["all", "active", "finished"].includes(safe.noteStatusFilter)) prefs.noteStatusFilter = safe.noteStatusFilter;
+    if (["pending_desc", "progress_desc", "progress_asc", "score_desc", "name_asc"].includes(safe.noteSortMode)) prefs.noteSortMode = safe.noteSortMode;
+    if (["none", "score", "startDate", "important", "urgent"].includes(safe.taskSortMode)) prefs.taskSortMode = safe.taskSortMode;
+    if (["YYYY-MM-DD", "DD/MM/YYYY", "MM/DD/YYYY"].includes(safe.dateFormat)) prefs.dateFormat = safe.dateFormat;
+    if (typeof safe.expandCardInfo === "boolean") prefs.expandCardInfo = safe.expandCardInfo;
+    if (typeof safe.sidebarVisible === "boolean") prefs.sidebarVisible = safe.sidebarVisible;
+    return prefs;
+  }
   function loadPrefs() {
     try {
       const raw = safeStorageGet(CACHE_KEYS.PREFS);
-      return Object.assign({}, DEFAULT_PREFS, raw ? JSON.parse(raw) : {});
+      return sanitizePrefs(raw ? JSON.parse(raw) : {});
     } catch (e) {
       return Object.assign({}, DEFAULT_PREFS);
     }
@@ -1767,18 +2185,43 @@ function buildTaskViewerHtml(options = {}) {
   function savePrefs() {
     safeStorageSet(CACHE_KEYS.PREFS, JSON.stringify(state.prefs));
   }
+  function sanitizeTagIndex(raw) {
+    if (!raw || typeof raw !== "object" || !Array.isArray(raw.tags)) return null;
+    const tags = [];
+    for (const entry of raw.tags) {
+      if (!entry || typeof entry.tag !== "string") continue;
+      const tag = entry.tag.trim();
+      if (!tag) continue;
+      const count = Number(entry.count);
+      tags.push({ tag, count: Number.isFinite(count) ? count : 0 });
+    }
+    const totalNotes = Number(raw.totalNotes);
+    const untaggedCount = Number(raw.untaggedCount);
+    return {
+      totalNotes: Number.isFinite(totalNotes) ? totalNotes : 0,
+      untaggedCount: Number.isFinite(untaggedCount) ? untaggedCount : 0,
+      tags,
+      refreshedAt: typeof raw.refreshedAt === "string" ? raw.refreshedAt : new Date().toISOString(),
+    };
+  }
   function loadTagCache() {
     try {
       const raw = safeStorageGet(CACHE_KEYS.TAG_INDEX);
       if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      return parsed && Array.isArray(parsed.tags) ? parsed : null;
+      return sanitizeTagIndex(JSON.parse(raw));
     } catch (e) {
       return null;
     }
   }
   function saveTagCache(idx) {
     if (idx) safeStorageSet(CACHE_KEYS.TAG_INDEX, JSON.stringify(idx));
+  }
+  function cacheSessionNotes(key, value) {
+    state.sessionNotesCache.set(key, value);
+    while (state.sessionNotesCache.size > 20) {
+      const oldestKey = state.sessionNotesCache.keys().next().value;
+      state.sessionNotesCache.delete(oldestKey);
+    }
   }
 
   function formatStdTimestamp(iso) {
@@ -1826,14 +2269,17 @@ function buildTaskViewerHtml(options = {}) {
 
   function openLightbox(src, alt) {
     if (!isSafeHttpUrl(src)) return;
+    rememberFocus();
     els.lightboxImg.src = src;
     els.lightboxImg.alt = alt || "Task image preview";
     els.lightboxModal.classList.add("open");
+    els.btnLightboxClose.focus();
   }
 
   function closeLightbox() {
     els.lightboxModal.classList.remove("open");
     els.lightboxImg.removeAttribute("src");
+    restoreFocus();
   }
 
   function sanitizeAmplenoteColor(raw) {
@@ -1976,6 +2422,7 @@ function buildTaskViewerHtml(options = {}) {
         const img = document.createElement("img");
         img.className = "task-img";
         img.loading = "lazy";
+        img.referrerPolicy = "no-referrer";
         img.src = item.url;
         img.alt = item.alt || "Task image";
         img.title = item.alt || "Click to enlarge";
@@ -2047,7 +2494,17 @@ function buildTaskViewerHtml(options = {}) {
     if (typeof window.callAmplenotePlugin !== "function") {
       return Promise.reject(new Error("Amplenote embed bridge unavailable."));
     }
-    return window.callAmplenotePlugin(action, payload || {});
+    const timeoutMs = action === "refreshTags" || action === "loadNotesForTags" ? 120000 : 30000;
+    let timerId = null;
+    const timeout = new Promise((_, reject) => {
+      timerId = setTimeout(() => reject(new Error("Amplenote embed bridge timed out.")), timeoutMs);
+    });
+    return Promise.race([
+      Promise.resolve(window.callAmplenotePlugin(action, payload || {})),
+      timeout,
+    ]).finally(() => {
+      if (timerId !== null) clearTimeout(timerId);
+    });
   }
 
   function applyTheme(themeId) {
@@ -2065,10 +2522,11 @@ function buildTaskViewerHtml(options = {}) {
   }
 
   function applyDensity(density) {
-    state.prefs.density = density;
+    const safeDensity = ["compact", "cozy", "spacious"].includes(density) ? density : "cozy";
+    state.prefs.density = safeDensity;
     document.body.classList.remove("density-compact", "density-cozy", "density-spacious");
-    document.body.classList.add("density-" + density);
-    els.selDensity.value = density;
+    document.body.classList.add("density-" + safeDensity);
+    els.selDensity.value = safeDensity;
     savePrefs();
   }
 
@@ -2079,17 +2537,35 @@ function buildTaskViewerHtml(options = {}) {
     savePrefs();
   }
 
-  function applySidebarVisibility(visible) {
-    state.prefs.sidebarVisible = Boolean(visible);
-    if (window.innerWidth <= 960) {
-      els.tagPane.classList.toggle("drawer-open", state.prefs.sidebarVisible);
-      els.drawerScrim.classList.toggle("open", state.prefs.sidebarVisible);
-    } else {
-      els.workspace.classList.toggle("sidebar-hidden", !state.prefs.sidebarVisible);
-      els.drawerScrim.classList.remove("open");
+  function isNarrowViewport() {
+    return window.innerWidth <= 960;
+  }
+
+  function applySidebarVisibility(visible, options) {
+    const persist = !options || options.persist !== false;
+    const next = Boolean(visible);
+    if (persist) {
+      state.prefs.sidebarVisible = next;
+      savePrefs();
     }
-    els.btnSidebar.classList.toggle("active", state.prefs.sidebarVisible);
-    savePrefs();
+    if (isNarrowViewport()) {
+      els.workspace.classList.remove("sidebar-hidden");
+      els.tagPane.classList.toggle("drawer-open", next);
+      els.drawerScrim.classList.toggle("open", next);
+    } else {
+      els.tagPane.classList.remove("drawer-open");
+      els.drawerScrim.classList.remove("open");
+      els.workspace.classList.toggle("sidebar-hidden", !next);
+    }
+    els.btnSidebar.classList.toggle("active", next);
+    if ("inert" in els.tagPane) els.tagPane.inert = !next;
+  }
+
+  function syncSidebarForViewport() {
+    const narrow = isNarrowViewport();
+    if (narrow === lastNarrowViewport) return;
+    lastNarrowViewport = narrow;
+    applySidebarVisibility(narrow ? false : state.prefs.sidebarVisible, { persist: false });
   }
 
   function setStatus(msg) {
@@ -2136,21 +2612,30 @@ function buildTaskViewerHtml(options = {}) {
   }
 
   function createTagRow(label, count, isActive, onClick, depth, hasChildren, fullPath) {
-    const row = document.createElement("button");
-    row.type = "button";
+    const row = document.createElement("div");
     row.className = "tag-row" + (isActive ? " active" : "");
+    row.setAttribute("role", "button");
+    row.tabIndex = 0;
     row.style.paddingLeft = (7 + depth * 12) + "px";
 
-    const toggle = document.createElement("span");
+    let toggle = document.createElement("span");
     toggle.className = "tag-toggle";
     if (hasChildren) {
-      toggle.textContent = state.collapsedPaths.has(fullPath) ? "\u25B8" : "\u25BE";
+      const collapsed = state.collapsedPaths.has(fullPath);
+      toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "tag-toggle";
+      toggle.setAttribute("aria-label", (collapsed ? "Expand " : "Collapse ") + label);
+      toggle.setAttribute("aria-expanded", String(!collapsed));
+      toggle.textContent = collapsed ? "\u25B8" : "\u25BE";
       toggle.addEventListener("click", (e) => {
         e.stopPropagation();
         if (state.collapsedPaths.has(fullPath)) state.collapsedPaths.delete(fullPath);
         else state.collapsedPaths.add(fullPath);
         renderTagTree();
       });
+    } else {
+      toggle.setAttribute("aria-hidden", "true");
     }
     row.appendChild(toggle);
 
@@ -2165,6 +2650,13 @@ function buildTaskViewerHtml(options = {}) {
     row.appendChild(pill);
 
     row.addEventListener("click", onClick);
+    row.addEventListener("keydown", (e) => {
+      if (e.target !== row) return;
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        onClick(e);
+      }
+    });
     return row;
   }
 
@@ -2201,7 +2693,7 @@ function buildTaskViewerHtml(options = {}) {
 
     const filter = state.tagSearchQuery.trim().toLowerCase();
     const entries = filter
-      ? state.tagIndex.tags.filter((t) => t.tag.toLowerCase().includes(filter))
+      ? state.tagIndex.tags.filter((t) => typeof t?.tag === "string" && t.tag.toLowerCase().includes(filter))
       : state.tagIndex.tags;
     const tree = buildTree(entries);
 
@@ -2235,8 +2727,8 @@ function buildTaskViewerHtml(options = {}) {
       else state.selectedTags.push(tagPath);
       if (state.selectedTags.length === 0) state.selectedScope = "all";
     }
-    if (window.innerWidth <= 960 && state.prefs.tagMode === "free") {
-      applySidebarVisibility(false);
+    if (isNarrowViewport() && state.prefs.tagMode === "free") {
+      applySidebarVisibility(false, { persist: false });
     }
     renderTagTree();
     loadNotesLive();
@@ -2246,6 +2738,14 @@ function buildTaskViewerHtml(options = {}) {
     if (state.selectedScope === "untagged") return "untagged";
     if (state.selectedScope === "all" || state.selectedTags.length === 0) return "all";
     return state.prefs.tagMode + ":" + [...state.selectedTags].sort().join("|");
+  }
+
+  function reconcileSelectedNote(notes) {
+    if (state.selectedNoteUUID && !notes.some((n) => n.uuid === state.selectedNoteUUID)) {
+      state.selectedNoteUUID = "";
+      state.selectedNoteTasks = [];
+      renderDetailPane();
+    }
   }
 
   async function loadNotesLive(force) {
@@ -2259,7 +2759,11 @@ function buildTaskViewerHtml(options = {}) {
 
     if (!force && state.sessionNotesCache.has(key)) {
       const cached = state.sessionNotesCache.get(key);
-      state.notes = cached.notes;
+      ++state.reqSeq;
+      state.loadingNotes = false;
+      state.notes = Array.isArray(cached && cached.notes) ? cached.notes : [];
+      reconcileSelectedNote(state.notes);
+      els.notesList.textContent = "";
       renderNotesList();
       setStatus("Loaded " + state.notes.length + " notes with tasks (session cache)");
       updateFooter();
@@ -2291,29 +2795,32 @@ function buildTaskViewerHtml(options = {}) {
       });
       if (seq !== state.reqSeq) return;
       const notes = Array.isArray(res && res.notes) ? res.notes : [];
-      state.sessionNotesCache.set(key, res || { notes });
+      cacheSessionNotes(key, res || { notes });
       state.notes = notes;
+      reconcileSelectedNote(notes);
       setStatus(
         "Live check done \xB7 " + notes.length + " notes with tasks" +
         (res && res.failedCount ? " (" + res.failedCount + " failed)" : "")
       );
-      if (state.selectedNoteUUID && !notes.some((n) => n.uuid === state.selectedNoteUUID)) {
-        state.selectedNoteUUID = "";
-        state.selectedNoteTasks = [];
-        renderDetailPane();
-      }
       renderNotesList();
     } catch (err) {
       if (seq !== state.reqSeq) return;
+      state.notes = [];
+      state.selectedNoteUUID = "";
+      state.selectedNoteTasks = [];
+      renderDetailPane();
       els.notesList.textContent = "";
       const errEl = document.createElement("div");
       errEl.className = "empty-state";
       errEl.textContent = "Failed to load notes: " + (err && err.message ? err.message : err);
       els.notesList.appendChild(errEl);
+      els.notesCountPill.textContent = "0";
       setStatus("Error loading live notes");
     } finally {
-      if (seq === state.reqSeq) state.loadingNotes = false;
-      updateFooter();
+      if (seq === state.reqSeq) {
+        state.loadingNotes = false;
+        updateFooter();
+      }
     }
   }
 
@@ -2386,6 +2893,48 @@ function buildTaskViewerHtml(options = {}) {
     updateFooter();
   }
 
+  function buildNoteSummaryFromTasks(note, tasks) {
+    const list = Array.isArray(tasks) ? tasks : [];
+    let pending = 0;
+    let completed = 0;
+    let dismissed = 0;
+    for (const task of list) {
+      if (task.status === "completed") completed += 1;
+      else if (task.status === "dismissed") dismissed += 1;
+      else pending += 1;
+    }
+    const total = list.length;
+    const progressPct = total > 0
+      ? Math.min(100, Math.max(0, Math.round(((completed + dismissed) / total) * 100)))
+      : 0;
+    const totalScore = Math.round(list.reduce((sum, task) => sum + (Number(task.score) || 0), 0) * 100) / 100;
+    return {
+      uuid: note.uuid,
+      name: note.name || "Untitled Note",
+      tags: Array.isArray(note.tags) ? note.tags : [],
+      total,
+      pending,
+      completed,
+      dismissed,
+      progressPct,
+      totalScore,
+      isFinished: pending === 0,
+      tasks: list,
+    };
+  }
+
+  function syncNoteTasks(noteUUID, tasks) {
+    const current = state.notes.find((n) => n.uuid === noteUUID);
+    if (!current) return;
+    const summary = buildNoteSummaryFromTasks(current, tasks);
+    Object.assign(current, summary);
+    for (const cached of state.sessionNotesCache.values()) {
+      const cachedNotes = cached && Array.isArray(cached.notes) ? cached.notes : [];
+      const match = cachedNotes.find((n) => n.uuid === noteUUID);
+      if (match) Object.assign(match, summary);
+    }
+  }
+
   async function selectNote(note) {
     state.selectedNoteUUID = note.uuid;
     state.selectedNoteTasks = Array.isArray(note.tasks) ? note.tasks : [];
@@ -2400,18 +2949,31 @@ function buildTaskViewerHtml(options = {}) {
       if (seq !== state.taskReqSeq || state.selectedNoteUUID !== note.uuid) return;
       if (res && Array.isArray(res.tasks)) {
         state.selectedNoteTasks = res.tasks;
+        syncNoteTasks(note.uuid, res.tasks);
+        renderNotesList();
         renderDetailPane();
+        updateFooter();
       }
     } catch (e) {
-      // Keep session-loaded snapshot if live single-note refresh fails
+      if (seq !== state.taskReqSeq || state.selectedNoteUUID !== note.uuid) return;
+      setStatus("Could not refresh tasks live for this note; showing session snapshot.");
     }
   }
 
   function renderDetailPane() {
+    const prevNoteUUID = state.renderedDetailNoteUUID || "";
+    const prevScrollEl = els.detailContent.querySelector(".task-list");
+    const sameNote = prevNoteUUID === state.selectedNoteUUID;
+    const prevScrollTop = sameNote && prevScrollEl ? prevScrollEl.scrollTop : 0;
+    const activeEl = document.activeElement;
+    const activeTaskKey = activeEl && activeEl.classList && activeEl.classList.contains("task-info-btn")
+      ? (activeEl.dataset.taskKey || "")
+      : "";
     const note = state.notes.find((n) => n.uuid === state.selectedNoteUUID);
     els.detailContent.textContent = "";
 
     if (!note) {
+      state.renderedDetailNoteUUID = "";
       const empty = document.createElement("div");
       empty.className = "empty-state";
       empty.style.margin = "auto";
@@ -2467,7 +3029,9 @@ function buildTaskViewerHtml(options = {}) {
     const pendingCount = tasks.filter((t) => t.status === "pending").length;
     const completedCount = tasks.filter((t) => t.status === "completed").length;
     const dismissedCount = tasks.filter((t) => t.status === "dismissed").length;
-    const pct = tasks.length ? Math.round(((completedCount + dismissedCount) / tasks.length) * 100) : 0;
+    const pct = tasks.length
+      ? Math.min(100, Math.max(0, Math.round(((completedCount + dismissedCount) / tasks.length) * 100)))
+      : 0;
     const totalScore = Math.round(tasks.reduce((s, t) => s + (Number(t.score) || 0), 0) * 100) / 100;
 
     const statsStrip = document.createElement("div");
@@ -2594,7 +3158,8 @@ function buildTaskViewerHtml(options = {}) {
       empty.textContent = "No tasks in this view.";
       scroll.appendChild(empty);
     } else {
-      for (const task of visible) {
+      for (let viewIndex = 0; viewIndex < visible.length; viewIndex += 1) {
+        const task = visible[viewIndex];
         const card = document.createElement("div");
         card.className = "task-card status-" + task.status;
 
@@ -2605,7 +3170,7 @@ function buildTaskViewerHtml(options = {}) {
         content.className = "task-content";
         topRow.appendChild(content);
 
-        const taskKey = task.uuid || (note.uuid + ":" + (task.content || "").slice(0, 24));
+        const taskKey = task.uuid || (note.uuid + ":" + viewIndex + ":" + (task.content || "").slice(0, 24));
         const hasOverride = state.openInfoCards.has(taskKey);
         const isOpen = hasOverride ? state.openInfoCards.get(taskKey) : state.prefs.expandCardInfo;
 
@@ -2614,6 +3179,7 @@ function buildTaskViewerHtml(options = {}) {
         infoBtn.className = "task-info-btn" + (isOpen ? " active" : "");
         infoBtn.title = isOpen ? "Hide task details" : "Show task details";
         infoBtn.setAttribute("aria-label", infoBtn.title);
+        infoBtn.dataset.taskKey = taskKey;
         infoBtn.textContent = "\u2139";
         topRow.appendChild(infoBtn);
 
@@ -2676,18 +3242,33 @@ function buildTaskViewerHtml(options = {}) {
     }
 
     els.detailContent.appendChild(scroll);
+    state.renderedDetailNoteUUID = state.selectedNoteUUID;
+    if (sameNote) scroll.scrollTop = prevScrollTop;
+    if (activeTaskKey) {
+      const buttons = els.detailContent.querySelectorAll(".task-info-btn");
+      for (const button of buttons) {
+        if (button.dataset.taskKey === activeTaskKey) {
+          button.focus();
+          break;
+        }
+      }
+    }
   }
 
   async function refreshTags(autoTriggered) {
     if (state.refreshing) return;
     state.refreshing = true;
-    els.btnStatusClose.disabled = true;
+    const seq = ++state.refreshSeq;
+    rememberFocus();
     els.statusModalTitle.textContent = autoTriggered ? "Building Initial Tag Cache\u2026" : "Refreshing Tag Index\u2026";
     els.statusModalBody.textContent = "Scanning note tags only (not task text). Speed depends on your system and total number of notes in Amplenote.";
     els.statusModal.classList.add("open");
+    els.btnStatusClose.focus();
 
     try {
-      const idx = await callPlugin("refreshTags");
+      const idx = sanitizeTagIndex(await callPlugin("refreshTags"));
+      if (seq !== state.refreshSeq) return;
+      if (!idx) throw new Error("Invalid tag index response.");
       state.tagIndex = idx;
       saveTagCache(idx);
       state.sessionNotesCache.clear();
@@ -2698,11 +3279,11 @@ function buildTaskViewerHtml(options = {}) {
         formatStdTimestamp(idx.refreshedAt) + ". Session note/task cache cleared.";
       await loadNotesLive(true);
     } catch (err) {
+      if (seq !== state.refreshSeq) return;
       els.statusModalTitle.textContent = "Refresh Failed";
       els.statusModalBody.textContent = "Could not refresh tags: " + (err && err.message ? err.message : err);
     } finally {
-      state.refreshing = false;
-      els.btnStatusClose.disabled = false;
+      if (seq === state.refreshSeq) state.refreshing = false;
       updateFooter();
     }
   }
@@ -2712,35 +3293,71 @@ function buildTaskViewerHtml(options = {}) {
     els.searchInput.focus();
   }
 
+  function getOpenModal() {
+    if (els.lightboxModal.classList.contains("open")) return els.lightboxModal;
+    if (els.infoModal.classList.contains("open")) return els.infoModal;
+    if (els.statusModal.classList.contains("open")) return els.statusModal;
+    return null;
+  }
+
+  function rememberFocus() {
+    if (!getOpenModal()) lastFocusedBeforeModal = document.activeElement;
+  }
+
+  function restoreFocus() {
+    const target = lastFocusedBeforeModal;
+    lastFocusedBeforeModal = null;
+    if (target && typeof target.focus === "function") {
+      try { target.focus(); } catch (e) {}
+    }
+  }
+
+  function closeInfoModal() {
+    els.infoModal.classList.remove("open");
+    restoreFocus();
+  }
+
+  function closeStatusModal() {
+    els.statusModal.classList.remove("open");
+    restoreFocus();
+  }
+
   function openInfo() {
+    rememberFocus();
     els.infoMeta.textContent =
       "Tag cache: " + (state.tagIndex ? formatStdTimestamp(state.tagIndex.refreshedAt) : "Empty") +
       " \xB7 Session entries cached: " + state.sessionNotesCache.size;
     els.infoModal.classList.add("open");
+    els.btnInfoClose.focus();
   }
 
   // Bind events
-  els.btnSidebar.addEventListener("click", () => applySidebarVisibility(!state.prefs.sidebarVisible));
-  els.drawerScrim.addEventListener("click", () => applySidebarVisibility(false));
+  els.btnSidebar.addEventListener("click", () => {
+    if (isNarrowViewport()) {
+      applySidebarVisibility(!els.tagPane.classList.contains("drawer-open"), { persist: false });
+    } else {
+      applySidebarVisibility(!state.prefs.sidebarVisible);
+    }
+  });
+  els.drawerScrim.addEventListener("click", () => applySidebarVisibility(false, { persist: false }));
   els.btnRefresh.addEventListener("click", () => refreshTags(false));
   els.btnTheme.addEventListener("click", cycleTheme);
   els.btnExpand.addEventListener("click", () => applyExpandInfo(!state.prefs.expandCardInfo));
   els.btnInfo.addEventListener("click", openInfo);
-  els.btnInfoX.addEventListener("click", () => els.infoModal.classList.remove("open"));
-  els.btnInfoClose.addEventListener("click", () => els.infoModal.classList.remove("open"));
+  els.btnInfoX.addEventListener("click", closeInfoModal);
+  els.btnInfoClose.addEventListener("click", closeInfoModal);
   els.infoModal.addEventListener("click", (e) => {
-    if (e.target === els.infoModal) els.infoModal.classList.remove("open");
+    if (e.target === els.infoModal) closeInfoModal();
   });
   els.btnLightboxClose.addEventListener("click", closeLightbox);
   els.lightboxModal.addEventListener("click", (e) => {
     if (e.target === els.lightboxModal) closeLightbox();
   });
-  els.btnStatusClose.addEventListener("click", () => {
-    if (!state.refreshing) els.statusModal.classList.remove("open");
-  });
+  els.btnStatusClose.addEventListener("click", closeStatusModal);
   els.statusModal.addEventListener("click", (e) => {
-    if (e.target === els.statusModal && !state.refreshing) els.statusModal.classList.remove("open");
+    if (e.target === els.statusModal) closeStatusModal();
   });
+  window.addEventListener("resize", syncSidebarForViewport);
   els.btnSearch.addEventListener("click", openSearch);
   els.btnSearchClose.addEventListener("click", () => {
     state.searchQuery = "";
@@ -2782,9 +3399,18 @@ function buildTaskViewerHtml(options = {}) {
   });
   els.btnClearCache.addEventListener("click", () => {
     safeStorageRemove(CACHE_KEYS.TAG_INDEX);
+    ++state.reqSeq;
+    ++state.refreshSeq;
+    state.refreshing = false;
+    state.loadingNotes = false;
     state.tagIndex = null;
     state.sessionNotesCache.clear();
+    state.notes = [];
+    state.selectedNoteUUID = "";
+    state.selectedNoteTasks = [];
     renderTagTree();
+    renderNotesList();
+    renderDetailPane();
     updateFooter();
     setStatus("Tag cache cleared. Click Refresh to rescan.");
   });
@@ -2792,13 +3418,14 @@ function buildTaskViewerHtml(options = {}) {
   document.addEventListener("keydown", (e) => {
     const tag = (e.target && e.target.tagName) || "";
     const inInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+
     if (e.key === "Escape") {
       if (els.lightboxModal.classList.contains("open")) {
         closeLightbox();
       } else if (els.infoModal.classList.contains("open")) {
-        els.infoModal.classList.remove("open");
-      } else if (els.statusModal.classList.contains("open") && !state.refreshing) {
-        els.statusModal.classList.remove("open");
+        closeInfoModal();
+      } else if (els.statusModal.classList.contains("open")) {
+        closeStatusModal();
       } else if (els.searchRow.classList.contains("open")) {
         if (els.searchInput.value) {
           els.searchInput.value = "";
@@ -2811,6 +3438,31 @@ function buildTaskViewerHtml(options = {}) {
       }
       return;
     }
+
+    if (e.key === "Tab") {
+      const modal = getOpenModal();
+      if (!modal) return;
+      const focusables = Array.from(modal.querySelectorAll(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      ));
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey) {
+        if (active === first || !modal.contains(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !modal.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
+      return;
+    }
+
+    if (getOpenModal()) return;
+
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
       e.preventDefault();
       openSearch();
@@ -2833,7 +3485,9 @@ function buildTaskViewerHtml(options = {}) {
   applyExpandInfo(state.prefs.expandCardInfo);
   els.selNoteStatus.value = state.prefs.noteStatusFilter;
   els.selNoteSort.value = state.prefs.noteSortMode;
-  applySidebarVisibility(window.innerWidth > 960 ? state.prefs.sidebarVisible : false);
+  lastNarrowViewport = isNarrowViewport();
+  applySidebarVisibility(lastNarrowViewport ? false : state.prefs.sidebarVisible, { persist: false });
+  if (freshTagIndex) saveTagCache(freshTagIndex);
 
   renderTagTree();
   updateFooter();
@@ -2853,6 +3507,10 @@ function buildTaskViewerHtml(options = {}) {
 async function handleRenderTaskViewerEmbed(app, args = {}) {
   let initialTagIndex = null;
   if (args?.refresh) {
+    setEmbedHTML(
+      app,
+      '<div style="padding:16px;font-family:sans-serif;">Refreshing Task Explorer tag index\u2026</div>'
+    );
     setPluginStatus(app, "Refreshing Task Explorer tag index\u2026");
     try {
       initialTagIndex = await buildTagIndex(app);
@@ -2890,8 +3548,11 @@ async function handleTaskViewerEmbedCall(app, action, payload = {}) {
     }
     case "openNote": {
       const noteUUID = typeof payload?.noteUUID === "string" ? payload.noteUUID : "";
-      await navigateToNote(app, noteUUID);
-      return { ok: true };
+      if (!noteUUID) {
+        return { ok: false };
+      }
+      const navigated = await navigateToNote(app, noteUUID);
+      return { ok: navigated };
     }
     default:
       throw new Error(`Unknown Task Explorer action: ${action}`);
