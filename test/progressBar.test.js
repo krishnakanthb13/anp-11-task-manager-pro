@@ -13,8 +13,11 @@ describe("progressBar — Happy Path", () => {
 });
 
 describe("progressBar — Edge Cases & Regression", () => {
-    it("falls back to default emoji set when selectedSet is unknown", () => {
+    it("falls back to default emoji set when selectedSet is unknown or a prototype key", () => {
         expect(getTaskProgressBar(20, "nonexistent_set")).toBe("[🟩🟩⬛⬛⬛⬛⬛⬛⬛⬛] 20%");
+        expect(getTaskProgressBar(50, "constructor")).toBe("[🟩🟩🟩🟩🟩⬛⬛⬛⬛⬛] 50%");
+        expect(getTaskProgressBar(50, "__proto__")).toBe("[🟩🟩🟩🟩🟩⬛⬛⬛⬛⬛] 50%");
+        expect(getTaskProgressBar(50, "toString")).toBe("[🟩🟩🟩🟩🟩⬛⬛⬛⬛⬛] 50%");
     });
 
     it("clamps percentages below 0, above 100, and handles NaN", () => {
