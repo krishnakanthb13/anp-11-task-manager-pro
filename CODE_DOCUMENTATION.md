@@ -8,18 +8,18 @@ This plugin is organized as a modular ESM codebase bundled with `esbuild` (`node
 anp-11-task-manager-pro/
 ├── task-manager-pro.js              # Slim entry point: exports { noteOption, appOption, renderEmbed, onEmbedCall }
 ├── lib/
-│   ├── amplenoteApi.js              # All app.* API wrappers with try/catch error handling
+│   ├── amplenoteApi.js              # All app.* API wrappers, tag normalization/AND intersections, batched scans
 │   ├── htmlBuilder.js               # Zero-CDN 3-pane interactive Task Explorer HTML/CSS/JS engine
 │   ├── constants/
 │   │   ├── emojiSets.js             # EMOJI_SETS lookup map
-│   │   ├── reportConfig.js          # Tags, URLs, section heading, alerts, README templates
+│   │   ├── reportConfig.js          # Tags, URLs, section heading, alerts, report limits, README templates
 │   │   └── viewerConfig.js          # Viewer cache keys, 8 themes, batch size, default prefs
 │   ├── utils/
 │   │   ├── index.js                 # Barrel re-export
-│   │   ├── dateUtils.js             # Timestamp formatting, custom date parsing, time-span checks
-│   │   ├── taskUtils.js             # Categorization, sorting, repeat parsing, sanitization, quadrants
-│   │   ├── progressBar.js           # Pure 10-slot emoji progress bar builder
-│   │   ├── exportUtils.js           # CSV (formula-neutralized), Markdown escaping, Blob download
+│   │   ├── dateUtils.js             # Local timestamp formatting, strict custom-date parsing, day/week/month boundaries
+│   │   ├── taskUtils.js             # Exclusive task status, categorization, percent/score, repeat parsing, sanitization
+│   │   ├── progressBar.js           # Pure 10-slot emoji progress bar builder (own-property safe)
+│   │   ├── exportUtils.js           # CSV (formula-neutralized + BOM), Markdown escaping, downloads
 │   │   └── viewerUtils.js           # Tag index/tree builders, Eisenhower badges, note/task summaries & sorting
 │   └── features/
 │       ├── index.js                 # Barrel re-export
@@ -38,7 +38,8 @@ anp-11-task-manager-pro/
 ├── README.md
 ├── CODE_DOCUMENTATION.md
 ├── DESIGN_PHILOSOPHY.md
-└── SECURITY.md
+├── SECURITY.md
+└── ds.md                            # Audit findings & remediation status
 ```
 
 ## Architecture & Data Flow
@@ -60,40 +61,43 @@ flowchart LR
 
 ### `lib/amplenoteApi.js`
 The **only** module in `lib/` that interacts with the Amplenote `app` object:
-- `alertUser`, `getEmojiSetting`
-- `getProgressSection`, `replaceProgressSection`
-- `getNoteTasks`, `getAllNotes`, `getFilteredNotesByTags` (deduplicates OR/AND query results by `note.uuid` using a `Map`)
-- `createAndOpenReportNote` (creates note with `-reports/-task-manager`, inserts content, navigates to note URL)
-- `promptExtractReport`, `promptFilteredReport`, `promptCustomDates`
-- `setPluginStatus`, `getPluginUuid`, `navigateToNote`, `openTaskViewerEmbed`
-- `buildTagIndex` (metadata-only tag counts), `fetchNotesWithTasksForTags` (batched live query), `fetchTasksForNote`
+- `alertUser`, `getEmojiSetting` (guards missing `app.settings`), `getPluginUuid`, `setPluginStatus`, `setEmbedHTML` (optional guarded loading shell wrapper for `app.context.setEmbedHTML`)
+- `getProgressSection`, `replaceProgressSection`, `getNoteTasks` (accept explicit `noteUUID` with `app.context.noteUUID` fallback)
+- `getAllNotes` — returns non-vault notes (`filterNotes({})` minus handles with `vault: true`); Vault notes are excluded consistently across viewer, tag index, exports, and reports.
+- `normalizeTagValues` — accepts `string | string[] | null` from `type: "tags"` prompts (and RPC payloads), splits commas, trims, dedupes.
+- `getFilteredNotesByTags` — OR tags unioned; AND tags intersected per-tag; OR + AND returns `(OR set) ∩ (AND set)`; falls back to all non-vault notes. `app.filterNotes({ tag })` comma-separated semantics are OR, so AND is computed via per-tag intersections (matches sibling `anp-08-gallery` and Amplenote API docs).
+- `createAndOpenReportNote` — creates a report note, caps content at `MAX_REPORT_CONTENT_LENGTH` (100,000 characters) with `REPORT_TRUNCATION_NOTICE`, inserts with documented `app.insertNoteContent`, navigates to the note.
+- `promptExtractReport`, `promptFilteredReport`, `promptCustomDates` — prompt wrappers (prompt/alert/navigation pass through; feature handlers manage cancellation/user messaging).
+- `navigateToNote` — validates UUID, logs/rethrows navigation failures, returns boolean success.
+- `collectTasksFromNotes` — batched `Promise.allSettled` task scan shared by reports/exports; returns `{ items, failedCount }`.
+- `buildTagIndex` (metadata-only non-vault tag counts), `fetchNotesWithTasksForTags` (normalized tags/mode, batched scan), `fetchTasksForNote`.
 
-All async calls wrap `app.*` in `try/catch`, log contextual errors via `console.error`, and rethrow so feature handlers can alert the user cleanly.
+Data-fetching `app.*` calls (`getNoteSections`, `getNoteTasks`, `replaceNoteContent`, `filterNotes`, `createNote`, `insertNoteContent`, `navigate` in `navigateToNote`) wrap errors with contextual `console.error` and rethrow; feature handlers always catch, log, await `alertUser`, and clear plugin status.
 
 ### `lib/utils/`
 Pure functions with zero `app.*` dependencies:
-- **`dateUtils.js`** — `formatUnixTimestamp`, `formatTimestamp`, `formatDate`, `parseCustomDate`, `isWithinTimeSpan` (accepts optional precomputed bounds to avoid repeated `Date` parsing inside loops), `formatTrendDate`, `getReportTimestamp`.
-- **`taskUtils.js`** — `categorizeTasks`, `calculateTotalScore`, `classifyEisenhowerQuadrants`, `sortByTimestamp`, `getTaskDate`, `sortTasksByStatus`, `sortNotesByTagsAndName` (single-pass comparator), `sortNotesByNameAsc`, `formatTaskRepeat` (validates `DTSTART:`/`RRULE:FREQ=` and outputs plain text), `cleanTaskContentForFootnote`, `sanitizeTaskContent`, `sanitizeNoteName`, `formatPendingTask`, `buildExportTaskRecord`.
-- **`progressBar.js`** — `getTaskProgressBar(percent, selectedSet)` clamps percentage to `[0, 100]` and falls back to `EMOJI_SETS.default` if `selectedSet` is unknown.
-- **`exportUtils.js`** — `toCSV` (neutralizes leading `=`, `+`, `-`, `@`, `\t`, `\r` formula prefixes), `escapeMarkdownCell` (escapes `|` and collapses newlines), `downloadFile`, `downloadResults` (guards against empty arrays and unknown formats).
+- **`dateUtils.js`** — `startOfDay` / `endOfDay` / `startOfWeek` (Sunday) / `endOfWeek`, `formatUnixTimestamp` and `formatTimestamp` (both local time, safe on invalid input), `formatDate`, strict `parseCustomDate` (case-insensitive abbreviated/full months, trims parts, requires four-digit year, rejects impossible dates instead of rollover), `isWithinTimeSpan` (full local week/month periods; custom ranges inclusive through end-of-day; precomputed bounds), `formatTrendDate`, `getLocalDateKey`, `getReportTimestamp` (local `YYMMDD`/`HHMMSS`).
+- **`taskUtils.js`** — `getTaskStatus` (exclusive `completed` > `dismissed` > `pending`), `categorizeTasks` (exclusive buckets), `calculateCompletionPercent` (clamped `[0,100]`), `calculateTotalScore`, `classifyEisenhowerQuadrants`, `sortByTimestamp`, `getTaskDate`, `sortTasksByStatus` (returns a copy), `formatTaskRepeat` (handles DTSTART order, TZID, ISO `T` timestamps, BYDAY/INTERVAL, plain text output), `cleanTaskContentForFootnote` (newlines → spaces), `sanitizeTaskContent` (strips actual HTML tags only, preserves `<` comparisons), Unicode-aware `sanitizeNoteName` with `Untitled Note` fallback, `formatPendingTask`, `buildExportTaskRecord` (normalized tags text; raw and human timestamp fields), `sortNotesByTagsAndName`, `sortNotesByNameAsc` (return copies).
+- **`progressBar.js`** — `getTaskProgressBar(percent, selectedSet)` clamps percentage and uses an own-property check with `EMOJI_SETS.default` fallback (prototype keys such as `constructor`/`__proto__` are safe).
+- **`exportUtils.js`** — `toCSV(data, { bom })` (header-aligned rows, `null`/`undefined` → empty, string formula prefix neutralization preserving numeric values, optional UTF-8 BOM), `escapeMarkdownCell` (pipes + CR/LF), `downloadFile` (anchor attached to DOM, deferred `revokeObjectURL`), `downloadResults` (timestamped filenames, markdown/CSV/TXT/JSON, returns true/false so handlers can alert on empty/unknown).
 
 ### `lib/features/`
-Each handler orchestrates prompts, API calls, pure transforms, and output:
-- `handleNoteProgress` guards missing `Progress` section and zero-task notes (`0%`).
-- `handleDownloadExtractReport` and `handleFilteredReportSummary` check for cancelled prompts (`null`) before destructuring and wrap execution in `try/catch`.
-- `handleReportActiveTasks`, `handleReportFinishedTasks`, and `handleEisenhowerMatrix` escape Markdown table delimiters (`|`) and strip `[`/`]` from link text.
-- `handleTrendOverDates` treats null/undefined scores as `0` and groups using a composite `Map` entry rather than delimiter splitting.
-- `handleOpenTaskViewer` opens the full-screen embed via `app.openEmbed` and optionally navigates to the plugin URL.
-- `handleRenderTaskViewerEmbed` and `handleTaskViewerEmbedCall` serve the zero-CDN HTML shell and handle `refreshTags`, `loadNotesForTags`, `loadNoteTasks`, and `openNote` RPCs (rejecting unknown actions).
+Each handler wraps execution in `try/catch` (logs, awaits `alertUser`, clears status) and uses shared helpers:
+- `handleNoteProgress` guards missing `Progress` section, uses explicit `noteUUID` consistently for section lookup/replacement and task fetch, exclusive status counts, `calculateCompletionPercent`, local timestamps, and alerts if replacement returns `false`.
+- `handleDownloadExtractReport` and `handleFilteredReportSummary` validate formats before scanning; `filteredReportSummary` additionally uses exclusive `getTaskStatus()` for `completed`/`dismissed` filtering, validates custom date syntax, impossible dates, and `From <= Till`, sanitizes new-note content/names (single-line safe), collects tasks in batches, and alerts on empty matches.
+- `handleReportActiveTasks`, `handleReportFinishedTasks`, `handleEisenhowerMatrix` escape Markdown table delimiters and brackets, use batched scans with partial-failure warnings, use exclusive categorization (Eisenhower filters to pending tasks and sums pending scores), and show progress via `setPluginStatus`.
+- `handleTrendOverDates` groups by local day key from timestamps (no locale-string re-parsing), counts double-dated tasks once via `getTaskStatus`, formats dates once per group, and alerts when no completed/dismissed tasks exist.
+- `handleOpenTaskViewer` opens full-screen embed via `app.openEmbed` and navigates to the plugin URL.
+- `handleRenderTaskViewerEmbed` and `handleTaskViewerEmbedCall` serve the zero-CDN HTML shell (using `setEmbedHTML` from `amplenoteApi.js` for the optional refresh loading shell) and handle `refreshTags`, `loadNotesForTags`, `loadNoteTasks`, and `openNote` RPCs (validates empty UUIDs, rejects unknown actions).
 
 ### `lib/htmlBuilder.js`
 Zero-CDN standalone HTML/CSS/JS engine for the 3-pane Task Explorer:
-- **Hybrid caching:** Loads only the tag index (`ANP_TaskMgr_TagCache_v1`) and preferences (`ANP_TaskMgr_Prefs_v1`) from `localStorage`; notes and tasks are fetched live on selection and cached in memory for the current session only.
-- **Safe rich rendering (zero `innerHTML`):**
-  - `cleanAmplenoteMarkup()` strips HTML metadata comments (`<!-- ... -->`) and layout tags, decodes basic HTML entities, and normalizes `<mark>` tags.
-  - `sanitizeAmplenoteColor()` allowlists safe CSS color values (hex, `rgb()`/`rgba()`, named colors) and falls back to `--warn-soft` when color is `undefined` or invalid.
-  - `isSafeHttpUrl()` allowlists `http:`/`https:` URLs for all `<a>`, `<img>`, and lightbox `src` assignments; external links set `rel="noopener noreferrer"`, and Amplenote note URLs route to `openNote`.
-- **Kanban-inspired ergonomics:** Per-card `ℹ` details toggle (`openInfoCards`), structured metadata panel (`Status`, `Important`, `Urgent`, `Score`, `Start`, `Due`, `Hide until`, `Repeat`, `Completed`, `Dismissed`, `Note`), lazy-loaded image thumbnails with click-to-zoom lightbox, density toggle, 8 themes, shimmer skeletons, and `prefers-reduced-motion` support.
+- **Hybrid caching:** Loads/sanitizes prefs (`ANP_TaskMgr_Prefs_v1`) and tag index (`ANP_TaskMgr_TagCache_v1`); a freshly scanned `initialTagIndex` takes precedence over stale localStorage and is saved. Session note cache is capped at 20 entries. Notes/tasks are fetched live on selection; live note tasks are reconciled into the middle-pane summary, search index, cache, and footer.
+- **Race/state safety:** every `loadNotesLive` path advances the request epoch (including cache hits) and reconciles the selected note; stale `selectNote` error updates are guarded by `taskReqSeq`; **Clear Tag Cache** bumps `refreshSeq` so in-flight `refreshTags` responses cannot repopulate cleared state. Responsive sidebar state does not overwrite the persisted desktop preference; resize listeners reconcile classes and `inert`. Persisted values are validated against allowed enums/theme IDs/tag shapes.
+- **Safe rich rendering (zero `innerHTML`):** `cleanAmplenoteMarkup()`, `sanitizeAmplenoteColor()`, `isSafeHttpUrl()`, DOM `createElement` + `textContent`. External task images/lightbox use `referrerpolicy="no-referrer"`; external anchors set `rel="noopener noreferrer"`; Amplenote note URLs route to `openNote`.
+- **Ergonomics & accessibility:** per-card `ℹ` details toggle (scroll and focused info button preserved across re-render, index-disambiguated fallback keys), structured metadata panel, lazy images with lightbox, density toggle, 8 themes, shimmer skeletons, `prefers-reduced-motion`, modal focus trap/restore, `aria-live` status/footer, closable refresh modal, scrollable Info modal documenting how to read numbers across Tags/Notes/Tasks/Footer panes, theme-matched scrollbars (`var(--scroll)` + `scrollbar-width`/`scrollbar-color`) on both `.pane-scroll` and `.modal-body`, keyboard-activatable tag rows with a separate toggle button (`aria-expanded`), and guarded global shortcuts while modals are open.
+- **Embed bridge:** `callPlugin` times out stalled bridge calls (30s single-note/actions; 120s vault scans).
+- **Mirrored helpers:** `buildTree` mirrors `buildTagTree`; a parity test in `renderTaskViewerEmbed.test.js` keeps them aligned. `sortNoteSummaries`/`sortViewerTasks` in `viewerUtils.js` remain public/tested utilities and the client keeps equivalent inline sorting.
 
 ## Verification Commands
 
@@ -103,7 +107,7 @@ node esbuild.js 11
 
 # Format & lint
 npx prettier --write "anp-11-task-manager-pro/task-manager-pro.js" "anp-11-task-manager-pro/lib/**/*.js"
-npx eslint --fix "anp-11-task-manager-pro/task-manager-pro.js" "anp-11-task-manager-pro/lib/"
+npx eslint "anp-11-task-manager-pro/task-manager-pro.js" "anp-11-task-manager-pro/lib/"
 
 # Tests
 $env:NODE_OPTIONS="--experimental-vm-modules"
