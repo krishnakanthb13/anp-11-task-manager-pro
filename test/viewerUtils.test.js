@@ -27,6 +27,17 @@ describe("viewerUtils", () => {
             expect(JSON.stringify(index)).not.toContain("secret");
         });
 
+        test("excludes vault notes from counts and tags", () => {
+            const index = buildTagIndexFromNotes([
+                { uuid: "n1", name: "Normal", tags: ["work"] },
+                { uuid: "v1", name: "Vault", tags: ["secret"], vault: true },
+            ]);
+            expect(index.totalNotes).toBe(1);
+            expect(index.untaggedCount).toBe(0);
+            expect(index.tags).toEqual([{ tag: "work", count: 1 }]);
+            expect(JSON.stringify(index)).not.toContain("secret");
+        });
+
         test("handles empty or null input safely", () => {
             expect(buildTagIndexFromNotes([])).toEqual({
                 totalNotes: 0,
@@ -78,6 +89,16 @@ describe("viewerUtils", () => {
 
             const dis = normalizeTaskForViewer({ uuid: "t3", content: "Skip", dismissedAt: 1700000001 });
             expect(dis.status).toBe("dismissed");
+
+            const both = normalizeTaskForViewer({
+                uuid: "t4",
+                content: "Both",
+                completedAt: 1,
+                dismissedAt: 2,
+                repeat: "INVALID",
+            });
+            expect(both.status).toBe("completed");
+            expect(both.repeat).toBe("");
         });
     });
 
@@ -102,6 +123,20 @@ describe("viewerUtils", () => {
             expect(summary.progressPct).toBe(67);
             expect(summary.totalScore).toBe(4);
             expect(summary.isFinished).toBe(false);
+        });
+
+        test("clamps progress to 100% when a task has both completion and dismissal timestamps", () => {
+            const summary = summarizeNoteTasks(
+                { uuid: "n2", name: "Edge", tags: [] },
+                [{ uuid: "t1", content: "Both", completedAt: 100, dismissedAt: 200 }]
+            );
+            expect(summary.total).toBe(1);
+            expect(summary.completed).toBe(1);
+            expect(summary.dismissed).toBe(0);
+            expect(summary.pending).toBe(0);
+            expect(summary.progressPct).toBe(100);
+            expect(summary.isFinished).toBe(true);
+            expect(summary.tasks[0].status).toBe("completed");
         });
     });
 

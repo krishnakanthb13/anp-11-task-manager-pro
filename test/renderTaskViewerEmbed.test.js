@@ -5,10 +5,12 @@ import {
     handleTaskViewerEmbedCall,
 } from "../lib/features/renderTaskViewerEmbed.js";
 import { buildTaskViewerHtml } from "../lib/htmlBuilder.js";
+import { DEFAULT_VIEWER_PREFS, VIEWER_THEMES } from "../lib/constants/viewerConfig.js";
+import { buildTagTree } from "../lib/utils/viewerUtils.js";
 
 function createMockApp(overrides = {}) {
     return {
-        context: { pluginUUID: "plugin-123", setStatus: jest.fn() },
+        context: { pluginUUID: "plugin-123", setStatus: jest.fn(), setEmbedHTML: jest.fn() },
         openEmbed: jest.fn().mockResolvedValue(undefined),
         navigate: jest.fn().mockResolvedValue(undefined),
         alert: jest.fn().mockResolvedValue(undefined),
@@ -47,7 +49,7 @@ describe("Task Explorer Embed & HTML Builder", () => {
             expect(app.filterNotes).not.toHaveBeenCalled();
         });
 
-        test("pre-scans tag index when refresh is true", async () => {
+        test("pre-scans tag index when refresh is true and renders an early loading shell", async () => {
             const app = createMockApp({
                 filterNotes: jest.fn().mockResolvedValue([
                     { uuid: "n1", name: "Note 1", tags: ["work"] },
@@ -55,6 +57,7 @@ describe("Task Explorer Embed & HTML Builder", () => {
             });
             const html = await handleRenderTaskViewerEmbed(app, { refresh: true });
             expect(app.filterNotes).toHaveBeenCalledTimes(1);
+            expect(app.context.setEmbedHTML).toHaveBeenCalledWith(expect.stringContaining("Refreshing"));
             expect(html).toContain('"work"');
         });
     });
@@ -106,11 +109,16 @@ describe("Task Explorer Embed & HTML Builder", () => {
             expect(res.tasks[0].status).toBe("pending");
         });
 
-        test("openNote navigates to the target note URL", async () => {
+        test("openNote navigates to the target note URL and validates empty UUIDs", async () => {
             const app = createMockApp();
             const res = await handleTaskViewerEmbedCall(app, "openNote", { noteUUID: "abc-123" });
             expect(res).toEqual({ ok: true });
             expect(app.navigate).toHaveBeenCalledWith("https://www.amplenote.com/notes/abc-123");
+
+            app.navigate.mockClear();
+            const empty = await handleTaskViewerEmbedCall(app, "openNote", { noteUUID: "" });
+            expect(empty).toEqual({ ok: false });
+            expect(app.navigate).not.toHaveBeenCalled();
         });
 
         test("throws on unknown action", async () => {
@@ -140,6 +148,96 @@ describe("Task Explorer Embed & HTML Builder", () => {
             expect(html).toContain("lightboxModal");
             expect(html).toContain("task-info-btn");
             expect(html).toContain("buildTaskDetailsSection");
+        });
+
+        test("includes privacy, accessibility, refresh-close, and state-hardening hooks", () => {
+            const html = buildTaskViewerHtml();
+            expect(html).toContain('referrerpolicy="no-referrer"');
+            expect(html).toContain('img.referrerPolicy = "no-referrer"');
+            expect(html).toContain('aria-live="polite"');
+            expect(html).not.toContain('<button id="btnStatusClose" class="btn btn-primary" disabled');
+            expect(html).toContain("sanitizePrefs");
+            expect(html).toContain("sanitizeTagIndex");
+            expect(html).toContain("cacheSessionNotes");
+            expect(html).toContain("syncSidebarForViewport");
+            expect(html).toContain("syncNoteTasks");
+            expect(html).toContain("getOpenModal");
+        });
+
+        test("sanitizes persisted preferences and tag cache data", () => {
+            const html = buildTaskViewerHtml();
+            const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+
+            const prefStart = script.indexOf("function sanitizePrefs");
+            const prefEnd = script.indexOf("function loadPrefs");
+            const prefSource = script.slice(prefStart, prefEnd);
+            const sanitizePrefs = new Function(
+                "THEMES",
+                "DEFAULT_PREFS",
+                `${prefSource} return sanitizePrefs;`
+            )(VIEWER_THEMES, DEFAULT_VIEWER_PREFS);
+
+            const cleanedPrefs = sanitizePrefs({
+                theme: "not-a-theme",
+                density: "giant",
+                tagMode: "xor",
+                noteStatusFilter: "bogus",
+                noteSortMode: "bogus",
+                taskSortMode: "bogus",
+                dateFormat: "bogus",
+                expandCardInfo: "yes",
+                sidebarVisible: false,
+            });
+            expect(cleanedPrefs.theme).toBe(DEFAULT_VIEWER_PREFS.theme);
+            expect(cleanedPrefs.density).toBe(DEFAULT_VIEWER_PREFS.density);
+            expect(cleanedPrefs.tagMode).toBe(DEFAULT_VIEWER_PREFS.tagMode);
+            expect(cleanedPrefs.noteStatusFilter).toBe(DEFAULT_VIEWER_PREFS.noteStatusFilter);
+            expect(cleanedPrefs.noteSortMode).toBe(DEFAULT_VIEWER_PREFS.noteSortMode);
+            expect(cleanedPrefs.taskSortMode).toBe(DEFAULT_VIEWER_PREFS.taskSortMode);
+            expect(cleanedPrefs.dateFormat).toBe(DEFAULT_VIEWER_PREFS.dateFormat);
+            expect(cleanedPrefs.expandCardInfo).toBe(false);
+            expect(cleanedPrefs.sidebarVisible).toBe(false);
+            expect(sanitizePrefs(null).theme).toBe(DEFAULT_VIEWER_PREFS.theme);
+
+            const tagStart = script.indexOf("function sanitizeTagIndex");
+            const tagEnd = script.indexOf("function loadTagCache");
+            const tagSource = script.slice(tagStart, tagEnd);
+            const sanitizeTagIndex = new Function(`${tagSource} return sanitizeTagIndex;`)();
+
+            expect(sanitizeTagIndex(null)).toBeNull();
+            expect(sanitizeTagIndex({ tags: "bad" })).toBeNull();
+            const cleanedIndex = sanitizeTagIndex({
+                totalNotes: "4",
+                untaggedCount: 2,
+                refreshedAt: "2026-12-28T00:00:00.000Z",
+                tags: [
+                    { tag: " work ", count: "3" },
+                    { tag: 5, count: 2 },
+                    { tag: "", count: 1 },
+                    { tag: "home", count: "NaN" },
+                ],
+            });
+            expect(cleanedIndex).toEqual({
+                totalNotes: 4,
+                untaggedCount: 2,
+                refreshedAt: "2026-12-28T00:00:00.000Z",
+                tags: [{ tag: "work", count: 3 }, { tag: "home", count: 0 }],
+            });
+        });
+
+        test("embedded buildTree matches the shared buildTagTree utility (parity)", () => {
+            const html = buildTaskViewerHtml();
+            const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+            const start = script.indexOf("function buildTree(entries)");
+            const end = script.indexOf("function createTagRow");
+            const buildTree = new Function(`${script.slice(start, end)} return buildTree;`)();
+            const entries = [
+                { tag: "work/sprint", count: 3 },
+                { tag: "work/backlog", count: 2 },
+                { tag: "work", count: 1 },
+                { tag: "personal", count: 4 },
+            ];
+            expect(JSON.stringify(buildTree(entries))).toBe(JSON.stringify(buildTagTree(entries)));
         });
 
         test("cleans Amplenote <mark> tags and HTML metadata comments cleanly", () => {
