@@ -8,6 +8,13 @@ import {
     getAllNotes,
     getFilteredNotesByTags,
     createAndOpenReportNote,
+    setPluginStatus,
+    getPluginUuid,
+    navigateToNote,
+    openTaskViewerEmbed,
+    buildTagIndex,
+    fetchNotesWithTasksForTags,
+    fetchTasksForNote,
 } from "../lib/amplenoteApi.js";
 
 const makeApp = (overrides = {}) => ({
@@ -101,5 +108,94 @@ describe("amplenoteApi — Error Handling", () => {
         await expect(getAllNotes(app)).rejects.toThrow("API down");
         expect(errSpy).toHaveBeenCalled();
         errSpy.mockRestore();
+    });
+});
+
+describe("amplenoteApi — Task Explorer Viewer Helpers", () => {
+    it("safely updates status and reads pluginUUID when supported", () => {
+        const setStatus = jest.fn();
+        const app = makeApp({ context: { pluginUUID: "plg-1", setStatus } });
+        setPluginStatus(app, "Loading…");
+        expect(setStatus).toHaveBeenCalledWith("Loading…");
+        expect(getPluginUuid(app)).toBe("plg-1");
+
+        expect(() => setPluginStatus({}, "noop")).not.toThrow();
+        expect(getPluginUuid({})).toBe("");
+    });
+
+    it("navigates to note URL and ignores empty UUIDs", async () => {
+        const app = makeApp();
+        await navigateToNote(app, "");
+        expect(app.navigate).not.toHaveBeenCalled();
+        await navigateToNote(app, "note-xyz");
+        expect(app.navigate).toHaveBeenCalledWith("https://www.amplenote.com/notes/note-xyz");
+    });
+
+    it("opens fullscreen embed and throws when app.openEmbed is unavailable", async () => {
+        const app = makeApp({
+            context: { pluginUUID: "plg-9" },
+            openEmbed: jest.fn().mockResolvedValue(undefined),
+        });
+        await openTaskViewerEmbed(app, { refresh: false });
+        expect(app.openEmbed).toHaveBeenCalledWith({ view: "fullscreen", refresh: false });
+        expect(app.navigate).toHaveBeenCalledWith("https://www.amplenote.com/notes/plugins/plg-9");
+
+        await expect(openTaskViewerEmbed(makeApp({ openEmbed: undefined }))).rejects.toThrow(
+            "app.openEmbed"
+        );
+    });
+
+    it("buildTagIndex returns metadata-only counts and refreshedAt timestamp", async () => {
+        const app = makeApp({
+            filterNotes: jest.fn().mockResolvedValue([
+                { uuid: "1", name: "A", tags: ["work", "dev"] },
+                { uuid: "2", name: "B", tags: [] },
+            ]),
+        });
+        const idx = await buildTagIndex(app);
+        expect(idx.totalNotes).toBe(2);
+        expect(idx.untaggedCount).toBe(1);
+        expect(idx.tags).toEqual([
+            { tag: "dev", count: 1 },
+            { tag: "work", count: 1 },
+        ]);
+        expect(typeof idx.refreshedAt).toBe("string");
+    });
+
+    it("fetchNotesWithTasksForTags supports untagged, AND mode, and partial task failures", async () => {
+        const errSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+        const app = makeApp({
+            filterNotes: jest.fn().mockResolvedValue([
+                { uuid: "u1", name: "Good", tags: [] },
+                { uuid: "u2", name: "Boom", tags: [] },
+                { uuid: "u3", name: "Tagged", tags: ["work"] },
+            ]),
+            getNoteTasks: jest.fn(async ({ uuid }) => {
+                if (uuid === "u2") throw new Error("Task fetch failed");
+                return [{ uuid: "t1", content: "Do it", score: 2 }];
+            }),
+        });
+
+        const untaggedRes = await fetchNotesWithTasksForTags(app, { includeUntagged: true });
+        expect(untaggedRes.scannedCount).toBe(2);
+        expect(untaggedRes.failedCount).toBe(1);
+        expect(untaggedRes.notes).toHaveLength(1);
+        expect(untaggedRes.notes[0].name).toBe("Good");
+
+        await fetchNotesWithTasksForTags(app, { tags: ["a", "b"], mode: "and" });
+        expect(app.filterNotes).toHaveBeenCalledWith({ tag: "a,b" });
+        errSpy.mockRestore();
+    });
+
+    it("fetchTasksForNote normalizes tasks and returns [] for empty UUID", async () => {
+        const app = makeApp({
+            getNoteTasks: jest.fn().mockResolvedValue([
+                { uuid: "t1", content: "Task", completedAt: 1700000000, score: 3 },
+            ]),
+        });
+        expect(await fetchTasksForNote(app, "")).toEqual([]);
+        const tasks = await fetchTasksForNote(app, "n1");
+        expect(tasks).toHaveLength(1);
+        expect(tasks[0].status).toBe("completed");
     });
 });

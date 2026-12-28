@@ -7,6 +7,7 @@ describe("task-manager-pro entry point", () => {
 
     it("exports all expected appOption handlers", () => {
         const expectedOptions = [
+            "Viewer! (Full Screen)",
             "Download Extract Report! (Recommended)",
             "Filtered Report - Summary! (Recommended)",
             "Report Active Tasks!",
@@ -17,5 +18,10 @@ describe("task-manager-pro entry point", () => {
         for (const name of expectedOptions) {
             expect(typeof plugin.appOption[name]).toBe("function");
         }
+    });
+
+    it("exports renderEmbed and onEmbedCall hooks", () => {
+        expect(typeof plugin.renderEmbed).toBe("function");
+        expect(typeof plugin.onEmbedCall).toBe("function");
     });
 });
