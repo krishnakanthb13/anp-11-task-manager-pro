@@ -3,6 +3,8 @@
 var REPORT_TAG = "-reports/-task-manager";
 var AMPLENOTE_NOTE_BASE_URL = "https://www.amplenote.com/notes/";
 var PROGRESS_SECTION_HEADING = "Progress";
+var PROGRESS_SECTION_TEMPLATE = "## Progress\n\n\n---\n";
+var PROGRESS_SECTION_WAIT_MS = 2e3;
 var DEFAULT_EXPORT_FILENAME = "Task Manager Pro - Export";
 var CANCELLED_MESSAGE = "Operation has been cancelled. Tata! Bye Bye! Cya!";
 var MAX_REPORT_CONTENT_LENGTH = 1e5;
@@ -554,6 +556,33 @@ async function getNoteTasks(app, noteUUID, options) {
     throw error;
   }
 }
+async function insertProgressSection(app, noteUUID) {
+  try {
+    const targetUUID = noteUUID || app?.context?.noteUUID;
+    await app.insertNoteContent({ uuid: targetUUID }, PROGRESS_SECTION_TEMPLATE);
+  } catch (error) {
+    console.error("Failed to insert Progress section:", error);
+    throw error;
+  }
+}
+async function hasProgressSectionDivider(app, noteUUID) {
+  if (typeof app?.getNoteContent !== "function") {
+    return true;
+  }
+  const targetUUID = noteUUID || app?.context?.noteUUID;
+  const markdown = await app.getNoteContent({ uuid: targetUUID });
+  if (typeof markdown !== "string") {
+    return false;
+  }
+  const headingMatch = markdown.match(/^#{1,6}\s+Progress\s*$/m);
+  if (!headingMatch || headingMatch.index === void 0) {
+    return false;
+  }
+  const afterHeading = markdown.slice(headingMatch.index + headingMatch[0].length);
+  const nextHeadingMatch = afterHeading.match(/^#{1,6}\s+/m);
+  const sectionBody = nextHeadingMatch ? afterHeading.slice(0, nextHeadingMatch.index) : afterHeading;
+  return /^-{3,}\s*$/m.test(sectionBody);
+}
 async function replaceProgressSection(app, content, section, noteUUID) {
   try {
     const targetUUID = noteUUID || app?.context?.noteUUID;
@@ -1027,10 +1056,22 @@ ${rows}`;
 async function handleNoteProgress(app, noteUUID) {
   try {
     const targetUUID = noteUUID || app?.context?.noteUUID;
-    const section = await getProgressSection(app, targetUUID);
+    let section = await getProgressSection(app, targetUUID);
     if (section === void 0) {
-      await alertUser(app, MISSING_PROGRESS_SECTION_ALERT);
-      return;
+      setPluginStatus(app, "Creating Progress section\u2026");
+      await insertProgressSection(app, targetUUID);
+      await new Promise((resolve) => setTimeout(resolve, PROGRESS_SECTION_WAIT_MS));
+      section = await getProgressSection(app, targetUUID);
+      if (section === void 0) {
+        await alertUser(app, MISSING_PROGRESS_SECTION_ALERT);
+        return;
+      }
+    } else {
+      const hasDivider = await hasProgressSectionDivider(app, targetUUID);
+      if (!hasDivider) {
+        await alertUser(app, MISSING_PROGRESS_SECTION_ALERT);
+        return;
+      }
     }
     const taskAll = await getNoteTasks(app, targetUUID, { includeDone: true });
     const { completed, dismissed, pending } = categorizeTasks(taskAll);
@@ -1062,11 +1103,15 @@ ${allTaskCategorizedz}`,
       targetUUID
     );
     if (replaced === false) {
-      await alertUser(app, "Failed to update the Progress section.");
+      console.warn(
+        "app.replaceNoteContent returned false for the Progress section; content may still have been updated."
+      );
     }
   } catch (error) {
     console.error("Failed to update note progress:", error);
     await alertUser(app, "Failed to update note progress. Check the console for details.");
+  } finally {
+    setPluginStatus(app, "");
   }
 }
 

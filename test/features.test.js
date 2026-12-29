@@ -25,11 +25,65 @@ const makeBaseApp = (overrides = {}) => ({
 });
 
 describe("features — handleNoteProgress", () => {
-    it("alerts when Progress section is missing", async () => {
-        const app = makeBaseApp({ getNoteSections: jest.fn().mockResolvedValue([]) });
+    it("auto-inserts Progress section with ---, waits, and updates when missing", async () => {
+        jest.useFakeTimers();
+        try {
+            const getNoteSections = jest
+                .fn()
+                .mockResolvedValueOnce([])
+                .mockResolvedValueOnce([{ heading: { text: "Progress" } }]);
+            const app = makeBaseApp({ getNoteSections });
+            const promise = handleNoteProgress(app, "note-active");
+            await jest.advanceTimersByTimeAsync(2000);
+            await promise;
+
+            expect(app.insertNoteContent).toHaveBeenCalledWith(
+                { uuid: "note-active" },
+                "## Progress\n\n\n---\n"
+            );
+            expect(getNoteSections).toHaveBeenCalledTimes(2);
+            expect(app.replaceNoteContent).toHaveBeenCalledTimes(1);
+            expect(app.alert).not.toHaveBeenCalled();
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    it("alerts when Progress section is still missing after auto-insert", async () => {
+        jest.useFakeTimers();
+        try {
+            const app = makeBaseApp({ getNoteSections: jest.fn().mockResolvedValue([]) });
+            const promise = handleNoteProgress(app, "note-active");
+            await jest.advanceTimersByTimeAsync(2000);
+            await promise;
+
+            expect(app.insertNoteContent).toHaveBeenCalledWith(
+                { uuid: "note-active" },
+                "## Progress\n\n\n---\n"
+            );
+            expect(app.alert).toHaveBeenCalledTimes(1);
+            expect(app.replaceNoteContent).not.toHaveBeenCalled();
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    it("alerts and refuses to overwrite when existing Progress heading lacks --- divider", async () => {
+        const app = makeBaseApp({
+            getNoteContent: jest.fn().mockResolvedValue("## Progress\nImportant notes here\n"),
+        });
         await handleNoteProgress(app, "note-active");
         expect(app.alert).toHaveBeenCalledTimes(1);
         expect(app.replaceNoteContent).not.toHaveBeenCalled();
+    });
+
+    it("proceeds normally when existing Progress heading has --- divider", async () => {
+        const app = makeBaseApp({
+            getNoteContent: jest.fn().mockResolvedValue("## Progress\n\n---\n\n## Notes\nKeep me"),
+        });
+        await handleNoteProgress(app, "note-active");
+        expect(app.alert).not.toHaveBeenCalled();
+        expect(app.replaceNoteContent).toHaveBeenCalledTimes(1);
     });
 
     it("renders 0% safely when a note has zero tasks and uses the explicit noteUUID", async () => {
@@ -71,17 +125,20 @@ describe("features — handleNoteProgress", () => {
         expect(content).not.toContain("200%");
     });
 
-    it("alerts when replacement returns false and reports unexpected API failures", async () => {
+    it("does not falsely alert when replacement returns false and reports unexpected API failures", async () => {
+        const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
         const errSpy = jest.spyOn(console, "error").mockImplementation(() => {});
         const falseApp = makeBaseApp({ replaceNoteContent: jest.fn().mockResolvedValue(false) });
         await handleNoteProgress(falseApp, "note-active");
-        expect(falseApp.alert).toHaveBeenCalledWith("Failed to update the Progress section.");
+        expect(falseApp.alert).not.toHaveBeenCalled();
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("replaceNoteContent returned false"));
 
         const boom = new Error("tasks failed");
         const errorApp = makeBaseApp({ getNoteTasks: jest.fn().mockRejectedValue(boom) });
         await handleNoteProgress(errorApp, "note-active");
         expect(errorApp.alert).toHaveBeenCalledWith(expect.stringContaining("Failed to update note progress"));
         expect(errSpy).toHaveBeenCalled();
+        warnSpy.mockRestore();
         errSpy.mockRestore();
     });
 });

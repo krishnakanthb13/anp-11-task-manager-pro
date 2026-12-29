@@ -12,7 +12,7 @@ anp-11-task-manager-pro/
 │   ├── htmlBuilder.js               # Zero-CDN 3-pane interactive Task Explorer HTML/CSS/JS engine
 │   ├── constants/
 │   │   ├── emojiSets.js             # EMOJI_SETS lookup map
-│   │   ├── reportConfig.js          # Tags, URLs, section heading, alerts, report limits, README templates
+│   │   ├── reportConfig.js          # Tags, URLs, section heading/template/wait, alerts, report limits, README templates
 │   │   └── viewerConfig.js          # Viewer cache keys, 8 themes, batch size, default prefs
 │   ├── utils/
 │   │   ├── index.js                 # Barrel re-export
@@ -62,7 +62,7 @@ flowchart LR
 ### `lib/amplenoteApi.js`
 The **only** module in `lib/` that interacts with the Amplenote `app` object:
 - `alertUser`, `getEmojiSetting` (guards missing `app.settings`), `getPluginUuid`, `setPluginStatus`, `setEmbedHTML` (optional guarded loading shell wrapper for `app.context.setEmbedHTML`)
-- `getProgressSection`, `replaceProgressSection`, `getNoteTasks` (accept explicit `noteUUID` with `app.context.noteUUID` fallback)
+- `getProgressSection`, `insertProgressSection`, `hasProgressSectionDivider`, `replaceProgressSection`, `getNoteTasks` (accept explicit `noteUUID` with `app.context.noteUUID` fallback). `insertProgressSection` inserts `PROGRESS_SECTION_TEMPLATE` (`## Progress\n\n\n---\n`) at the top of the note; `hasProgressSectionDivider` verifies a `---` line follows an existing `Progress` heading before the next heading (or end of note).
 - `getAllNotes` — returns non-vault notes (`filterNotes({})` minus handles with `vault: true`); Vault notes are excluded consistently across viewer, tag index, exports, and reports.
 - `normalizeTagValues` — accepts `string | string[] | null` from `type: "tags"` prompts (and RPC payloads), splits commas, trims, dedupes.
 - `getFilteredNotesByTags` — OR tags unioned; AND tags intersected per-tag; OR + AND returns `(OR set) ∩ (AND set)`; falls back to all non-vault notes. `app.filterNotes({ tag })` comma-separated semantics are OR, so AND is computed via per-tag intersections (matches sibling `anp-08-gallery` and Amplenote API docs).
@@ -83,7 +83,7 @@ Pure functions with zero `app.*` dependencies:
 
 ### `lib/features/`
 Each handler wraps execution in `try/catch` (logs, awaits `alertUser`, clears status) and uses shared helpers:
-- `handleNoteProgress` guards missing `Progress` section, uses explicit `noteUUID` consistently for section lookup/replacement and task fetch, exclusive status counts, `calculateCompletionPercent`, local timestamps, and alerts if replacement returns `false`.
+- `handleNoteProgress` uses explicit `noteUUID` consistently for section lookup/insertion/replacement and task fetch. If no `Progress` section exists, it calls `insertProgressSection`, waits `PROGRESS_SECTION_WAIT_MS` (2000 ms), re-fetches `section`, and alerts if still missing. If a `Progress` heading already exists without a `---` divider, `hasProgressSectionDivider` blocks the write and alerts to prevent data loss. It uses exclusive status counts, `calculateCompletionPercent`, local timestamps, logs a `console.warn` instead of a false-positive alert when `replaceNoteContent` returns `false`, and clears plugin status in `finally`.
 - `handleDownloadExtractReport` and `handleFilteredReportSummary` validate formats before scanning; `filteredReportSummary` additionally uses exclusive `getTaskStatus()` for `completed`/`dismissed` filtering, validates custom date syntax, impossible dates, and `From <= Till`, sanitizes new-note content/names (single-line safe), collects tasks in batches, and alerts on empty matches.
 - `handleReportActiveTasks`, `handleReportFinishedTasks`, `handleEisenhowerMatrix` escape Markdown table delimiters and brackets, use batched scans with partial-failure warnings, use exclusive categorization (Eisenhower filters to pending tasks and sums pending scores), and show progress via `setPluginStatus`.
 - `handleTrendOverDates` groups by local day key from timestamps (no locale-string re-parsing), counts double-dated tasks once via `getTaskStatus`, formats dates once per group, and alerts when no completed/dismissed tasks exist.

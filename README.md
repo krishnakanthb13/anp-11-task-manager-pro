@@ -2,6 +2,9 @@
 
 An Amplenote plugin for tracking per-note task progress, generating portfolio-level task reports (Active, Finished, Trend Over Dates, Eisenhower Matrix), and exporting filtered task datasets to Markdown, CSV, TXT, or JSON.
 
+- **Install from Amplenote Plugin Marketplace:** https://www.amplenote.com/plugins/H6HbzDxR638mVNduhbXW36kX
+- **YouTube Walkthrough:** https://youtu.be/0SgyPK1JhTI
+
 ## Quick Start
 
 ### Build the Plugin Bundle
@@ -19,16 +22,30 @@ $env:NODE_OPTIONS="--experimental-vm-modules"
 npx jest "anp-11-task-manager-pro/test" --verbose
 ```
 
-Current baseline: **10/10 suites, 117/117 tests passing**; ESLint clean (0 errors).
+Current baseline: **10/10 suites, 120/120 tests passing**; ESLint clean (0 errors).
 
 ```powershell
 npx eslint "anp-11-task-manager-pro/task-manager-pro.js" "anp-11-task-manager-pro/lib/"
 ```
 
 ### Install in Amplenote
-1. Copy the compiled contents of `build/task-manager-pro.compiled.js`.
-2. In Amplenote, create/edit a plugin note and paste the bundle into the plugin code block.
-3. Optionally configure the **Emoji** plugin setting (defaults to `"default"`).
+1. **Create a Plugin Note**: Create a new note in Amplenote (e.g., named `Task Manager Pro Plugin`).
+2. **Setup Metadata Table**: At the very top of the note, create a table using the exact field/value pairs below.
+3. **Add Settings**: Include the `setting` row for `Emoji` (optional; defaults to `"default"`).
+4. **Insert Code Block**: Below the table, create a single JavaScript code block (```` ```javascript ````).
+5. **Paste Compiled Code**: Copy the full content of `build/task-manager-pro.compiled.js` and paste it inside that code block.
+6. **Activate**: Go to **Account Settings** → **Plugins**, and select the note you just created.
+
+#### Plugin Note Metadata Table
+
+| Field | Value |
+| :--- | :--- |
+| `name` | Task Manager Pro |
+| `description` | Track per-note task progress, explore tasks in a 3-pane viewer, generate reports, and export filtered datasets |
+| `icon` | `task_alt` |
+| `setting` | Emoji |
+
+> **Note:** This plugin registers `noteOption`, `appOption`, `renderEmbed`, and `onEmbedCall` hooks only; it does not register `insertText` or `replaceText` triggers.
 
 ## Data Policy
 
@@ -41,7 +58,7 @@ npx eslint "anp-11-task-manager-pro/task-manager-pro.js" "anp-11-task-manager-pr
 ## Features
 
 ### Note Option (`noteOption`)
-- **Note!** — Updates the note's `### Progress` section (separated with `---`) with an emoji progress bar and a categorized footnote list (`Pending`, `Completed`, `Dismissed`). Uses the explicit `noteUUID` hook argument (falling back to `app.context.noteUUID`), uses exclusive task statuses (a task with both completion and dismissal timestamps counts once as completed), displays local timestamps, and alerts on missing sections or API errors.
+- **Note!** — Updates the note's `Progress` section (separated with `---`) with an emoji progress bar and a categorized footnote list (`Pending`, `Completed`, `Dismissed`). If no `Progress` section exists yet, automatically inserts `## Progress` with two blank lines and `---` at the top of the note, waits 2 seconds for Amplenote to index it, and then populates it. If a `Progress` heading already exists without a `---` divider before the next heading, it alerts and refuses to overwrite note content to prevent data loss. Uses the explicit `noteUUID` hook argument (falling back to `app.context.noteUUID`), exclusive task statuses (a task with both completion and dismissal timestamps counts once as completed), and local timestamps. Logs a console warning instead of raising a false-positive alert if Amplenote's `replaceNoteContent` returns `false`, and alerts on genuine API errors.
 
 ### App Options (`appOption`)
 - **Viewer! (Full Screen)** — Opens a zero-CDN, responsive 3-pane Task Explorer (`Tags` → `Notes with Tasks` → `Selected Note's Tasks`). Only the tag tree and note counts are cached locally in `localStorage` (`ANP_TaskMgr_TagCache_v1`) for fast startup; selecting tags or notes fetches notes and tasks **live and dynamically** for the session. Includes:
@@ -71,7 +88,18 @@ Generated report notes are automatically tagged with `-reports/-task-manager`.
 | :--- | :--- | :--- |
 | `Emoji` | `"default"` | Progress bar symbol pair. Supported keys: `default`, `stars`, `circles`, `hearts`, `fire`, `custom`, `moons`, `books`, `faces`, `trees`, `fruits`, `paws`, `fish`, `sports`, `flowers`, `diamonds`, `planes`, `clouds`, `arrows`, `clocks`, `notes`, `pencils`. Unknown values (and prototype keys such as `constructor`/`__proto__`) safely fall back to `default`. |
 
-## Documentation
+## Technical Details
+
+### Source Layout
+- `task-manager-pro.js` — Plugin entry point exporting `noteOption`, `appOption`, `renderEmbed`, and `onEmbedCall`.
+- `lib/amplenoteApi.js` — Thin, tested wrappers around `app.*` APIs (note/task queries, tag intersections, prompts, embed RPC helpers, report note creation).
+- `lib/htmlBuilder.js` — Zero-CDN HTML/CSS/JS shell generator for the 3-pane Task Explorer embed.
+- `lib/constants/` — Emoji sets (`emojiSets.js`), report constants (`reportConfig.js`), and viewer configuration/themes (`viewerConfig.js`).
+- `lib/features/` — Individual handlers for `Note!`, the Task Explorer viewer/embed, all report generators, and extract exports (re-exported via `lib/features/index.js`).
+- `lib/utils/` — Pure helpers for dates (`dateUtils.js`), exports (`exportUtils.js`), progress bars (`progressBar.js`), task math/sorting (`taskUtils.js`), and viewer tree/summary logic (`viewerUtils.js`).
+- `build/task-manager-pro.compiled.js` — Distribution-ready IIFE bundle generated by `esbuild` (`node esbuild.js 11`). Amplenote evaluates plugin code as an expression rather than an ES module, so the bundle is wrapped in `(() => { ... })()` with no `export default` or `module.exports`.
+
+### Documentation
 - [CODE_DOCUMENTATION.md](CODE_DOCUMENTATION.md) — Architecture, module responsibilities, and data flow.
 - [DESIGN_PHILOSOPHY.md](DESIGN_PHILOSOPHY.md) — Design principles and rationale behind recent refactors.
 - [SECURITY.md](SECURITY.md) — Security audit history and resolved hardening items.
